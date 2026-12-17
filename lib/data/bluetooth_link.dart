@@ -456,7 +456,7 @@ class BluetoothLink extends ChangeNotifier {
       final mediaDirectory = Directory('${directory.path}/windows_relay_media');
       await mediaDirectory.create(recursive: true);
       final safeName = upload.fileName.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
-      final file = File('${mediaDirectory.path}/\${_randomHex(6)}_$safeName');
+      final file = File('${mediaDirectory.path}/${_randomHex(6)}_$safeName');
       await file.writeAsBytes(upload.bytes.takeBytes(), flush: true);
       final handler = _phoneCommandHandler;
       if (handler == null) return {'ok': false, 'error': 'Moteur de messagerie indisponible.'};
