@@ -5,7 +5,6 @@ definitions:
       set -euo pipefail
       flutter create --project-name messages --org com.pyramid --platforms=android,ios .
       python3 tools/patch_android.py
-      base64 --decode assets/app_icon.png.base64 > assets/app_icon.png
       flutter pub get
       dart run flutter_launcher_icons
 
