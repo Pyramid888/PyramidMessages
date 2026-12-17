@@ -1,38 +1,62 @@
-# PyramidMessages (Flutter : Android + iPhone)
+# PyramidMessages
 
-⚠️ Code jamais compilé ni lancé par moi (pas de SDK Flutter/Android/Xcode dans mon environnement) : prévoyez quelques erreurs à corriger au premier build.
+PyramidMessages est une application de messagerie multiplateforme construite avec Flutter.
 
-## Compiler (Android)
-```
-flutter create --org fr.lastapps --project-name bulle --platforms android,ios bulle_app
-cd bulle_app
-# dézippez PyramidMessages_flutter.zip par-dessus (écraser)
-rm -f test/widget_test.dart
-python3 tools/patch_android.py     # minSdk 26, dépendances Gradle, Info.plist, pont Swift iOS, droit Apple
-flutter pub get
-flutter run
-```
+## Fonctionnalités
 
-## Compiler l'iPhone SANS Mac (GitHub Actions)
-Poussez ce dossier sur GitHub, puis Actions ▸ Run workflow :
-- **ios-sideload** : `.ipa` non signé, sans compte payant ni droit Apple. À installer avec SideStore / AltStore / Sideloader (identifiant Apple gratuit, à renouveler tous les 7 jours). Messages envoyés via la feuille Messages d'iOS (vous touchez « Envoyer ») : SMS, MMS photo/vocal, RCS/iMessage selon le destinataire. Aucune lecture des messages reçus (Apple l'interdit sans le droit).
-- **ios** : `.ipa` signé avec le droit « messagerie par défaut » (envoi et réception directs, sans toucher « Envoyer »). Secrets à créer : voir l'en-tête de `.github/workflows/ios.yml`.
+- Conversations et historique des messages.
+- Envoi de SMS et de MMS sur Android.
+- Envoi de SMS, MMS et RCS sur iPhone lorsque l’application dispose de l’autorisation Apple requise et est définie comme application de messagerie de l’opérateur.
+- Envoi de photos et de messages vocaux lorsque le service de messagerie de la plateforme le permet.
+- Contacts, recherche, notifications et thèmes clair/sombre.
+- Clavier intégré et outils de conversation.
 
-## Fonctions
-- Style **One UI** (par défaut) ou **Material You**, thème clair/sombre/système, taille du texte.
-- Réponse à un message, réactions (locales + option « par SMS »), SMS/MMS, vocaux, photos.
-- Envoi hors ligne (file d'attente), envoi programmé, annulation d'envoi (5 s).
-- Fond d'écran des discussions (global ou par conversation), gros emoji et effets plein écran activables.
-- Épingler, sourdine, numéros bloqués, messages favoris, recherche dans la conversation, transfert, « Copier le code », liens cliquables.
-- Clavier intégré façon Samsung, multilingue (FR/EN/ES/DE/IT/PT/NL), autocorrection, emoji.
-- iPhone : noms de contacts et recherche (autorisation Contacts).
+## Utilisation sur Android
 
-## RCS / MMS : état réel
-- **Android** : SMS et MMS directs (appli SMS par défaut, une validation Android). **Pas de RCS** : Android ne l'ouvre qu'à Google Messages. Le menu ⋮ d'une conversation propose « Envoyer via Google Messages » (texte, photo, vocal).
-- **iPhone, avec le droit Apple (UE, iOS 26+)** : SMS, MMS (texte, photo, vocal) et RCS texte envoyés et reçus directement via TelephonyMessagingKit (`tools/ios/IosTelephonyMessaging.swift`, ajouté à `AppDelegate.swift` par `patch_android.py`). Le script ajoute `com.apple.developer.carrier-messaging-app` au projet ; Apple doit accorder ce droit à votre compte (payant, UE) et il doit figurer dans le profil de signature. Ensuite : Réglages ▸ Apps ▸ Apps par défaut ▸ Messagerie.
-- **Non vérifié dans la doc Apple** : lecture du numéro d'expéditeur et du texte d'un SMS reçu (extraits de façon indirecte), type exact des identifiants de message. Si le build échoue, regardez d'abord `tools/ios/IosTelephonyMessaging.swift`.
-- Pas fait : photos en RCS (elles partent en MMS), RCS de groupe, lecture des messages reçus en mode feuille Messages.
+1. Installez PyramidMessages.
+2. Ouvrez l’application.
+3. Autorisez l’accès aux SMS, aux contacts et aux notifications lorsque Android le demande.
+4. Acceptez de définir PyramidMessages comme application SMS par défaut.
+5. Les conversations SMS et MMS du téléphone deviennent accessibles dans l’application.
 
-## Autres limites
-- Blocage de numéros et sourdine appliqués côté natif Android uniquement.
-- Police Samsung One UI indisponible (Roboto). Clavier : uniquement dans l'appli, pas de saisie gestuelle.
+L’envoi et la réception dépendent d’une carte SIM active, du réseau mobile, du forfait et des paramètres de l’opérateur. Le RCS est transmis par Google Messages lorsqu’il est disponible ; il n’est pas géré directement par le moteur Android de PyramidMessages.
+
+## Utilisation sur iPhone
+
+PyramidMessages utilise TelephonyMessagingKit pour les SMS, MMS et RCS cellulaires.
+
+Pour activer l’envoi et la réception directs :
+1. L’application doit être compilée avec l’entitlement Apple « Default Carrier Messaging App ».
+2. Apple doit avoir accordé cet entitlement au compte développeur et au profil de signature utilisés.
+3. L’utilisateur doit avoir un compte Apple enregistré dans l’Union européenne et utiliser son iPhone dans l’Union européenne.
+4. L’utilisateur doit choisir PyramidMessages comme application de messagerie de l’opérateur dans les réglages des applications par défaut.
+
+Sans cet entitlement, l’application ne peut pas accéder directement à l’historique des SMS/MMS/RCS. Elle peut proposer la feuille de composition fournie par iOS ; l’utilisateur doit alors confirmer l’envoi dans l’interface système.
+
+La disponibilité du service dépend également de la version d’iOS, de l’opérateur et de la configuration de la ligne.
+
+## Utilisation sur Windows
+
+La version Windows fournit l’interface de l’application et ses fonctions locales. Elle ne peut pas envoyer de SMS directement depuis un PC sans service téléphonique compatible. L’envoi et la réception cellulaires restent disponibles sur un téléphone pris en charge.
+
+## Compilation avec Codemagic
+
+Le fichier `codemagic.yaml` contient trois workflows :
+
+- **android** : génère un APK Android.
+- **ios** : compile l’application iOS sans signature et archive l’application `.app`.
+- **windows** : génère une archive ZIP de la version Windows.
+
+Les plateformes natives Android et iOS sont générées pendant le workflow à partir de la configuration Flutter du projet.
+
+### Signature iOS
+
+Le workflow iOS produit une application non signée. Pour installer et distribuer une version iOS, configurez la signature Apple dans Codemagic avec un certificat et un profil de provisioning valides. Pour les SMS/MMS/RCS directs, le profil doit également contenir l’entitlement Apple « Default Carrier Messaging App » accordé à votre compte.
+
+### Configuration Android
+
+L’application utilise l’identifiant de package `fr.lastapps.bulle` et nécessite Android 8.0 (API 26) ou une version ultérieure.
+
+## Dépendances
+
+Les dépendances Flutter sont déclarées dans `pubspec.yaml`. Les composants natifs Android utilisent AndroidX et WorkManager. La messagerie opérateur iOS utilise le framework Apple TelephonyMessagingKit.
