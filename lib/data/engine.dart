@@ -352,6 +352,9 @@ class LocalEngine implements Engine {
 
   @override
   Future<void> sendText(String address, String body, {int? replyToId, int? at}) async {
+    if (!Platform.isIOS) {
+      throw UnsupportedOnPlatform("L'envoi de SMS cellulaires n'est pas disponible sur cette plateforme.");
+    }
     final text = body.trim();
     if (text.isEmpty) return;
     Msg? target;
