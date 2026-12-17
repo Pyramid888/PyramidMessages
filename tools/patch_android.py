@@ -285,7 +285,7 @@ def patch_ios():
                 source,
             )
             if count == 0:
-                raise SystemExit("Expected bundle identifier fr.lastapps.bulle was not found in Xcode project.")
+                raise SystemExit("Expected bundle identifier com.pyramid.messages was not found in Xcode project.")
             pbxproj.write_text(source, encoding="utf-8")
 
 
