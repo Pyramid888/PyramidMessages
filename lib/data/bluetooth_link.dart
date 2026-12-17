@@ -304,7 +304,7 @@ class BluetoothLink extends ChangeNotifier {
         peripheral,
         type: GATTCharacteristicWriteType.withResponse,
       );
-      final chunkSize = max(20, maximum - 9);
+      final chunkSize = max(1, maximum - 9);
       final total = (bytes.length / chunkSize).ceil();
       if (total > 65535) throw StateError('Commande Bluetooth trop volumineuse.');
       final frameId = _writeFrameCounter++ & 0xffff;
@@ -531,7 +531,7 @@ class BluetoothLink extends ChangeNotifier {
     if (characteristic == null) return;
     final bytes = utf8.encode(jsonEncode(value));
     final maximum = await _peripheral.getMaximumNotifyLength(central);
-    final chunkSize = max(20, maximum - 9);
+    final chunkSize = max(1, maximum - 9);
     final total = (bytes.length / chunkSize).ceil();
     if (total > 65535) throw StateError('Réponse Bluetooth trop volumineuse.');
     final id = _frameCounter++ & 0xffff;
