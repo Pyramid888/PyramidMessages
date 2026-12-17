@@ -1,0 +1,68 @@
+# PyramidMail : builds Android, iOS et Windows sur Codemagic.
+# Si les dossiers android/, ios/ et windows/ ne sont pas dans le dépôt, ils sont générés automatiquement.
+
+definitions:
+  scaffold_unix: &scaffold_unix
+    name: Générer et régler les plateformes
+    script: |
+      set -e
+      if [ ! -d android ] || [ ! -d ios ]; then
+        flutter create --project-name pyramid_mail --org app.pyramid --platforms=android,ios /tmp/scaffold
+        [ -d android ] || cp -R /tmp/scaffold/android ./android
+        [ -d ios ] || cp -R /tmp/scaffold/ios ./ios
+      fi
+      dart tool/patch_platforms.dart
+      flutter pub get
+
+workflows:
+  android:
+    name: PyramidMail Android (APK)
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      flutter: stable
+    scripts:
+      - *scaffold_unix
+      - name: Compiler l'APK
+        script: flutter build apk --release
+    artifacts:
+      - build/app/outputs/flutter-apk/*.apk
+
+  ios:
+    name: PyramidMail iOS (non signé)
+    instance_type: mac_mini_m2
+    max_build_duration: 40
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - *scaffold_unix
+      - name: Compiler sans signature
+        script: |
+          flutter build ios --release --no-codesign
+          cd build/ios/iphoneos && zip -qr PyramidMail-ios-unsigned.zip Runner.app
+    artifacts:
+      - build/ios/iphoneos/PyramidMail-ios-unsigned.zip
+
+  windows:
+    name: PyramidMail Windows
+    instance_type: windows_x2
+    max_build_duration: 40
+    environment:
+      flutter: stable
+    scripts:
+      - name: Générer et régler les plateformes
+        script: |
+          if (-not (Test-Path windows)) {
+            flutter create --project-name pyramid_mail --org app.pyramid --platforms=windows $env:TEMP\scaffold
+            Copy-Item -Recurse $env:TEMP\scaffold\windows .\windows
+          }
+          dart tool/patch_platforms.dart
+          flutter pub get
+      - name: Compiler
+        script: |
+          flutter build windows --release
+          Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath PyramidMail-windows.zip -Force
+    artifacts:
+      - PyramidMail-windows.zip
