@@ -31,13 +31,22 @@ workflows:
       cocoapods: default
     scripts:
       - *mobile_setup
-      - name: Build unsigned iOS application
+      - name: Build and package unsigned iOS application
         script: |
           set -euo pipefail
           flutter build ios --release --no-codesign
+
+          # Keep the original .app archive for inspection.
           ditto -c -k --sequesterRsrc --keepParent build/ios/iphoneos/Runner.app PyramidMessages-iOS-app.zip
+
+          # Create an IPA-shaped ZIP with the required Payload/Runner.app layout.
+          mkdir -p build/ios/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ios/ipa/Payload/Runner.app
+          cd build/ios/ipa
+          ditto -c -k --sequesterRsrc Payload PyramidMessages-unsigned.ipa
     artifacts:
       - PyramidMessages-iOS-app.zip
+      - build/ios/ipa/PyramidMessages-unsigned.ipa
 
   windows:
     name: PyramidMessages Windows
