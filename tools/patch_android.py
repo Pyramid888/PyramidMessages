@@ -201,18 +201,45 @@ def patch_ios():
                 count=1,
             )
             register = "GeneratedPluginRegistrant.register(with: self)"
-            if register not in source:
-                raise SystemExit("Flutter registration point not found in AppDelegate.swift.")
-            source = source.replace(
-                register,
-                register
-                + "\n    if let controller = window?.rootViewController as? FlutterViewController {"
-                + "\n      IosTelephonyMessaging.shared.register(messenger: controller.binaryMessenger)"
-                + "\n    }",
-                1,
+            registration = (
+                "\n    if let controller = window?.rootViewController as? FlutterViewController {"
+                "\n      IosTelephonyMessaging.shared.register(messenger: controller.binaryMessenger)"
+                "\n    }"
             )
+            if register in source:
+                source = source.replace(register, register + registration, 1)
+            else:
+                # Flutter templates have changed over time. Some no longer emit an
+                # explicit GeneratedPluginRegistrant call in AppDelegate.swift.
+                # Attach to the standard launch callback instead of aborting setup.
+                launch = re.search(
+                    r"(?s)(override\s+func\s+application\s*\([\s\S]*?"
+                    r"didFinishLaunchingWithOptions[\s\S]*?\)\s*->\s*Bool\s*\{)",
+                    source,
+                )
+                if launch is not None:
+                    source = source[:launch.end()] + registration + source[launch.end():]
+                elif "class AppDelegate: FlutterAppDelegate" in source:
+                    method = (
+                        "\n\n  override func application("
+                        "_ application: UIApplication, "
+                        "didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?"
+                        ") -> Bool {"
+                        "\n    let result = super.application(application, didFinishLaunchingWithOptions: launchOptions)"
+                        + registration
+                        + "\n    return result"
+                        "\n  }\n"
+                    )
+                    closing = source.rfind("}")
+                    if closing < 0:
+                        raise SystemExit("AppDelegate.swift has no closing class brace.")
+                    source = source[:closing] + method + source[closing:]
+                else:
+                    raise SystemExit(
+                        "Unsupported AppDelegate.swift template: cannot find FlutterAppDelegate launch callback."
+                    )
             source += "\n\n" + "\n".join(body).strip() + "\n"
-            app_delegate.write_text(source, encoding="utf-8")
+
 
     if pbxproj.exists() and ENTITLEMENTS.exists():
         destination = runner / "Runner.entitlements"
