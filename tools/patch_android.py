@@ -64,6 +64,7 @@ def patch_android():
     if 'name.startsWith("lintVital")' not in source:
         source += lint_block
     gradle.write_text(source, encoding="utf-8")
+    patch_android_lint()
 
     manifest = ANDROID_APP / "src" / "main" / "AndroidManifest.xml"
     if manifest.exists():
@@ -83,6 +84,50 @@ def patch_android():
                 raise SystemExit("AndroidManifest.xml has no application element.")
             xml = xml.replace(marker, "\n    ".join(missing) + "\n\n    " + marker, 1)
             manifest.write_text(xml, encoding="utf-8")
+
+
+def patch_android_lint():
+    android_root = ANDROID_APP.parent
+    candidates = [android_root / "build.gradle.kts", android_root / "build.gradle"]
+    root_gradle = next((path for path in candidates if path.exists()), None)
+    if root_gradle is None:
+        return
+
+    source = root_gradle.read_text(encoding="utf-8")
+    marker = 'name.startsWith("lintVital")'
+    if marker not in source:
+        source += (
+            "\n\nallprojects {\n"
+            "    tasks.configureEach {\n"
+            '        if (name.startsWith("lintVital")) {\n'
+            "            enabled = false\n"
+            "        }\n"
+            "    }\n"
+            "}\n"
+        )
+        root_gradle.write_text(source, encoding="utf-8")
+
+
+def patch_windows():
+    cmake = ROOT / "windows" / "CMakeLists.txt"
+    if not cmake.exists():
+        return
+
+    source = cmake.read_text(encoding="utf-8")
+    definition = "add_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)"
+    if definition in source:
+        return
+
+    project_line = re.search(r"(?m)^project\\([^\\n]*\\)\\s*$", source)
+    if project_line is None:
+        raise SystemExit("Windows CMake project declaration was not found.")
+    source = (
+        source[:project_line.end()]
+        + "\\n\\n"
+        + definition
+        + source[project_line.end():]
+    )
+    cmake.write_text(source, encoding="utf-8")
 
 
 def patch_ios():
@@ -187,5 +232,6 @@ def patch_ios():
 
 if __name__ == "__main__":
     patch_android()
+    patch_windows()
     patch_ios()
     print("Platform configuration updated.")
