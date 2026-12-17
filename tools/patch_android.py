@@ -56,12 +56,12 @@ def patch_android():
             )
     lint_block = (
         "\n\ntasks.configureEach {\n"
-        "    if (name.startsWith(\\"lintVital\\")) {\n"
+        '    if (name.startsWith("lintVital")) {\n'
         "        enabled = false\n"
         "    }\n"
         "}\n"
     )
-    if "name.startsWith(\\"lintVital\\")" not in source:
+    if 'name.startsWith("lintVital")' not in source:
         source += lint_block
     gradle.write_text(source, encoding="utf-8")
 
@@ -81,7 +81,7 @@ def patch_android():
             marker = "<application"
             if marker not in xml:
                 raise SystemExit("AndroidManifest.xml has no application element.")
-            xml = xml.replace(marker, "\\n    ".join(missing) + "\\n\\n    " + marker, 1)
+            xml = xml.replace(marker, "\n    ".join(missing) + "\n\n    " + marker, 1)
             manifest.write_text(xml, encoding="utf-8")
 
 
