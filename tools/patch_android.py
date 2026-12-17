@@ -77,7 +77,10 @@ def patch_ios():
             if f"<key>{key}</key>" not in source:
                 additions.append(f"\t<key>{key}</key>\n\t<string>{value}</string>")
         if additions:
-            source = source.replace("</dict>", "\n".join(additions) + "\n</dict>")
+            closing = source.rfind("</dict>")
+            if closing < 0:
+                raise SystemExit("Info.plist has no closing dictionary.")
+            source = source[:closing] + "\n".join(additions) + "\n" + source[closing:]
         source = re.sub(
             r"(<key>CFBundleDisplayName</key>\s*<string>)[^<]*(</string>)",
             r"\1PyramidMessages\2",
