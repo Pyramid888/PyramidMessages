@@ -204,7 +204,7 @@ class LocalEngine implements Engine {
   @override
   bool get isFullSmsApp => _carrier;
   @override
-  bool get canSendMedia => Platform.isIOS; // appli par défaut : envoi direct ; sinon : feuille Messages du système
+  bool get canSendMedia => Platform.isIOS || Platform.isWindows;
   @override
   String get platform => Platform.isIOS ? 'ios' : 'other';
   @override
