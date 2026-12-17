@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:dynamic_color/dynamic_color.dart';
@@ -36,6 +37,21 @@ class _BulleAppState extends State<BulleApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     widget.state.addListener(_rebuild);
     _open = widget.state.engine.openAddress.listen(_openAddress);
+    if (Platform.isIOS) {
+      const iosChannel = MethodChannel('fr.lastapps.bulle/ios');
+      iosChannel.setMethodCallHandler((call) async {
+        if (call.method != 'openMessagingURL' || call.arguments is! String) return;
+        final address = (call.arguments as String).trim();
+        if (address.isEmpty) return;
+        final key = await widget.state.engine.keyFor(address);
+        final nav = navKey.currentState;
+        if (nav == null) return;
+        nav.popUntil((route) => route.isFirst);
+        nav.push(MaterialPageRoute(
+          builder: (_) => ChatPage(state: widget.state, address: address, key_: key),
+        ));
+      });
+    }
   }
 
   void _rebuild() => setState(() {});
