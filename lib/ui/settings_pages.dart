@@ -174,9 +174,9 @@ class MessagesSettingsPage extends StatelessWidget {
                 linkSubtitle: !state.isDefault,
                 onTap: state.isDefault ? null : () => state.becomeDefault()),
           if (state.engine.platform == 'ios')
-            SRow('Messagerie par défaut (iPhone, UE)',
-                subtitle: state.engine.isFullSmsApp ? 'PyramidMessages est votre messagerie.' : 'Réglages ▸ Apps ▸ Apps par défaut ▸ Messagerie',
-                linkSubtitle: !state.engine.isFullSmsApp,
+            SRow('Messagerie par défaut (liens im:)',
+                subtitle: 'Choisir l’application qui ouvre les liens de messagerie compatibles.',
+                linkSubtitle: true,
                 onTap: () => state.engine.openDefaultAppSettings()),
         ]),
         SGroup([
