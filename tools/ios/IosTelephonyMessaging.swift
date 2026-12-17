@@ -1,21 +1,3 @@
-// ===========================================================================
-// IosTelephonyMessaging.swift : SMS, MMS et RCS sur iPhone via TelephonyMessagingKit (iOS 26+, UE).
-// Fichier autonome. Il parle au Dart existant par le MethodChannel « fr.lastapps.bulle/ios »
-// (le Dart ne l'appelle que si Platform.isIOS). Aucun fichier Dart ou Kotlin n'est touché.
-//
-// Contrat avec le Dart déjà en place :
-//   isCarrierDefault        -> Bool   (l'appli est-elle la messagerie par défaut ?)
-//   drainInbox              -> [ {address, body, kind, ts, path?, mime?} ]   (messages reçus depuis le dernier appel)
-//   openDefaultAppsSettings -> ouvre Réglages ▸ Apps ▸ Apps par défaut
-//   send     {address, body, id, preferRcs} -> Bool   (RCS texte si demandé et possible, sinon SMS)
-//   sendMedia{address, path, mime, body?, id} -> Bool (MMS : texte + image/audio)
-//   native -> Dart : inboxChanged  (un message est arrivé)
-//   compose  {address, body, path?, mime?} -> "sent"|"cancelled"|"failed"|"unavailable"  (repli sans droit Apple : feuille Messages)
-//   allContacts -> [ {name, numbers[]} ]  (noms et recherche de contacts)
-//
-// Intégré automatiquement par tools/patch_android.py (ajouté à AppDelegate.swift + appel register).
-// Prérequis Apple : entitlement com.apple.developer.carrier-messaging-app, compte et iPhone dans l'UE, iOS 26+.
-// ===========================================================================
 import Flutter
 import UIKit
 import MessageUI
