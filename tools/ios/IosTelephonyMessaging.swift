@@ -52,7 +52,13 @@ final class IosTelephonyMessaging: NSObject, MFMessageComposeViewControllerDeleg
         case "drainInbox":
             result(drain())
         case "openDefaultAppsSettings":
-            if let u = URL(string: UIApplication.openDefaultApplicationsSettingsURLString) { UIApplication.shared.open(u) }
+            let settingsURL: String
+            if #available(iOS 18.2, *) {
+                settingsURL = UIApplication.openDefaultApplicationsSettingsURLString
+            } else {
+                settingsURL = UIApplication.openSettingsURLString
+            }
+            if let url = URL(string: settingsURL) { UIApplication.shared.open(url) }
             result(nil)
         case "allContacts":
             let store = CNContactStore()
@@ -81,7 +87,12 @@ final class IosTelephonyMessaging: NSObject, MFMessageComposeViewControllerDeleg
                 if let path = a["path"] as? String, let mime = a["mime"] as? String,
                    MFMessageComposeViewController.canSendAttachments(),
                    let data = FileManager.default.contents(atPath: path) {
-                    let uti = UTType(mimeType: mime)?.identifier ?? "public.data"
+                    let uti: String
+                    if #available(iOS 14.0, *) {
+                        uti = UTType(mimeType: mime)?.identifier ?? "public.data"
+                    } else {
+                        uti = "public.data"
+                    }
                     vc.addAttachmentData(data, typeIdentifier: uti, filename: (path as NSString).lastPathComponent)
                 }
                 var top = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.rootViewController
@@ -93,13 +104,19 @@ final class IosTelephonyMessaging: NSObject, MFMessageComposeViewControllerDeleg
                   let address = a["address"] as? String, let body = a["body"] as? String,
                   let id = a["id"] as? String else { result(false); return }
             let preferRcs = (a["preferRcs"] as? Bool) ?? false
-            Task { result(await self.sendText(address: address, body: body, id: id, preferRcs: preferRcs)) }
+            Task {
+                let sent = await self.sendText(address: address, body: body, id: id, preferRcs: preferRcs)
+                DispatchQueue.main.async { result(sent) }
+            }
         case "sendMedia":
             guard let a = call.arguments as? [String: Any],
                   let address = a["address"] as? String, let path = a["path"] as? String,
                   let mime = a["mime"] as? String, let id = a["id"] as? String else { result(false); return }
             let body = (a["body"] as? String) ?? ""
-            Task { result(await self.sendMMS(address: address, body: body, path: path, mime: mime, id: id)) }
+            Task {
+                let sent = await self.sendMMS(address: address, body: body, path: path, mime: mime, id: id)
+                DispatchQueue.main.async { result(sent) }
+            }
         default:
             result(FlutterMethodNotImplemented)
         }
@@ -135,7 +152,7 @@ final class IosTelephonyMessaging: NSObject, MFMessageComposeViewControllerDeleg
             // RCS texte si demandé ; si le destinataire ne l'accepte pas, on retombe sur le SMS.
             if preferRcs, session.rcsService.isViable(for: sid), let handle = RCSHandle.phoneNumber(address) {
                 do {
-                    try await session.rcsService.sendMessage(RCSMessage.Text(body: body), to: handle, using: sid,
+                    try await session.rcsService.sendMessage(RCSMessage.Text(body), to: handle, using: sid,
                                                              messageID: RCSMessageID(rawValue: id))
                     return true
                 } catch { /* repli SMS */ }
@@ -168,7 +185,7 @@ final class IosTelephonyMessaging: NSObject, MFMessageComposeViewControllerDeleg
                                         fileName: (path as NSString).lastPathComponent))
             let content = MMSContent(parts: parts, recipients: [MMSHandle(phoneNumber: address)], subject: "")
             let message = MMSMessage(cellularServiceID: sid, messageID: MMSMessageID(rawValue: id), content: content)
-            do { try await session.mmsService.sendMessage(message); return true } catch { return false }
+            do { try await session.mmsService.sendMessage(message: message); return true } catch { return false }
         }
         #endif
         return false
@@ -196,7 +213,7 @@ final class IosTelephonyMessaging: NSObject, MFMessageComposeViewControllerDeleg
                 guard let stream = try? session.smsService.incomingMessageNotifications else { return }
                 for await n in stream {
                     let m = n.message
-                    self.store(address: self.number(m.handle), body: self.field(m.content, "body"), kind: "sms")
+                    self.store(address: m.handle.phoneNumber, body: m.content.body, kind: "sms")
                 }
             }
             Task {
@@ -225,7 +242,7 @@ final class IosTelephonyMessaging: NSObject, MFMessageComposeViewControllerDeleg
                             if (try? p.data.write(to: f)) != nil { mediaPath = f.path; mime = type }
                         }
                     }
-                    self.store(address: self.number(c.from), body: text, kind: "mms", path: mediaPath, mime: mime)
+                    self.store(address: c.from?.phoneNumber ?? "", body: text, kind: "mms", path: mediaPath, mime: mime)
                 }
             }
         }
