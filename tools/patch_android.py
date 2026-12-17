@@ -269,7 +269,7 @@ def patch_ios():
                 url_handler = (
                     "\n\n  override func application(_ app: UIApplication, open url: URL, "
                     "options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {"
-                    "\n    if url.scheme?.lowercased() == \\"im\\" {"
+                    "\n    if url.scheme?.lowercased() == \"im\" {"
                     "\n      IosTelephonyMessaging.shared.handleMessagingURL(url)"
                     "\n      return true"
                     "\n    }"
