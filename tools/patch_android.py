@@ -239,6 +239,7 @@ def patch_ios():
                         "Unsupported AppDelegate.swift template: cannot find FlutterAppDelegate launch callback."
                     )
             source += "\n\n" + "\n".join(body).strip() + "\n"
+            app_delegate.write_text(source, encoding="utf-8")
 
 
     if pbxproj.exists() and ENTITLEMENTS.exists():
