@@ -43,7 +43,7 @@ jobs:
 
   ios:
     name: iOS application
-    runs-on: macos-26
+    runs-on: macos-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
