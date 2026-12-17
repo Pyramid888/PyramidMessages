@@ -209,7 +209,9 @@ class AppState extends ChangeNotifier {
     if (Platform.isWindows) {
       _linkSub = BluetoothLink.instance.events.listen((event) {
         if (event['event'] == 'message' && event['message'] is Map && engine is LocalEngine) {
-          unawaited(engine.importLinkedMessage(Map<String, dynamic>.from(event['message'] as Map)));
+          unawaited((engine as LocalEngine).importLinkedMessage(
+            Map<String, dynamic>.from(event['message'] as Map),
+          ));
         }
       });
     } else if ((Platform.isAndroid || Platform.isIOS) && windowsBluetoothLinkEnabled) {
