@@ -166,7 +166,7 @@ def patch_ios():
                 "\t<array>\n"
                 "\t\t<dict>\n"
                 "\t\t\t<key>CFBundleURLName</key>\n"
-                "\t\t\t<string>fr.lastapps.bulle.messaging</string>\n"
+                "\t\t\t<string>com.pyramid.messages.messaging</string>\n"
                 "\t\t\t<key>CFBundleURLSchemes</key>\n"
                 "\t\t\t<array>\n"
                 "\t\t\t\t<string>im</string>\n"
@@ -280,7 +280,7 @@ def patch_ios():
         source = pbxproj.read_text(encoding="utf-8")
         if "CODE_SIGN_ENTITLEMENTS" not in source:
             source, count = re.subn(
-                r"(?m)^(\s*)(PRODUCT_BUNDLE_IDENTIFIER = fr\.lastapps\.bulle;)",
+                r"(?m)^(\s*)(PRODUCT_BUNDLE_IDENTIFIER = com\.pyramid\.messages;)",
                 r"\1CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;\n\1\2",
                 source,
             )
