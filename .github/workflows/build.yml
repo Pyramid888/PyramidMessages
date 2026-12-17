@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: pyramidmessages-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   android:
     name: Android APK
