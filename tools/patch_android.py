@@ -117,11 +117,11 @@ def patch_ios():
         )
         if "<key>UIBackgroundModes</key>" not in source:
             modes = (
-                "\\t<key>UIBackgroundModes</key>\\n"
-                "\\t<array>\\n"
-                "\\t\\t<string>bluetooth-central</string>\\n"
-                "\\t\\t<string>bluetooth-peripheral</string>\\n"
-                "\\t</array>\\n"
+                "\t<key>UIBackgroundModes</key>\n"
+                "\t<array>\n"
+                "\t\t<string>bluetooth-central</string>\n"
+                "\t\t<string>bluetooth-peripheral</string>\n"
+                "\t</array>\n"
             )
             closing = source.rfind("</dict>")
             source = source[:closing] + modes + source[closing:]
