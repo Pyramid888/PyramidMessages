@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'bluetooth_link.dart';
 import 'engine.dart';
 import 'models.dart';
 
@@ -17,6 +19,93 @@ class AppState extends ChangeNotifier {
   SharedPreferences? prefs;
   Timer? _debounce;
   StreamSubscription? _sub;
+  StreamSubscription? _linkSub;
+  final Set<String> _publishedIncoming = {};
+  bool _publishingIncoming = false;
+
+  bool get windowsBluetoothLinkEnabled => prefs?.getBool('windowsBluetoothLink') ?? false;
+
+  Future<void> setWindowsBluetoothLink(bool enabled) async {
+    await prefs?.setBool('windowsBluetoothLink', enabled);
+    if (enabled) {
+      await BluetoothLink.instance.startPhone(onCommand: _handleWindowsCommand);
+    } else {
+      await BluetoothLink.instance.stopPhone();
+    }
+    notifyListeners();
+  }
+
+  Future<Map<String, dynamic>> _handleWindowsCommand(Map<String, dynamic> command) async {
+    try {
+      switch (command['type']) {
+        case 'sendText':
+          final address = command['address']?.toString().trim() ?? '';
+          final body = command['body']?.toString() ?? '';
+          if (address.isEmpty || body.trim().isEmpty) {
+            return {'ok': false, 'error': 'Destinataire ou message manquant.'};
+          }
+          await engine.sendText(address, body);
+          return {'ok': true};
+
+        case 'sendMedia':
+          final address = command['address']?.toString().trim() ?? '';
+          final path = command['path']?.toString() ?? '';
+          final mime = command['mime']?.toString() ?? 'application/octet-stream';
+          if (address.isEmpty || path.isEmpty) {
+            return {'ok': false, 'error': 'Destinataire ou pièce jointe manquant.'};
+          }
+          await engine.sendMedia(address, path, mime,
+              caption: command['caption']?.toString() ?? '');
+          return {'ok': true};
+
+        case 'syncRecent':
+          final conversations = await engine.conversations();
+          final messages = <Msg>[];
+          for (final conversation in conversations.take(30)) {
+            final thread = await engine.thread(conversation.key);
+            messages.addAll(thread.reversed.take(20));
+          }
+          messages.sort((a, b) => a.timestamp.compareTo(b.timestamp));
+          var sent = 0;
+          for (final message in messages.take(100)) {
+            final ok = await BluetoothLink.instance.sendEvent({
+              'event': 'message',
+              'message': message.toMap(),
+            });
+            if (ok) sent++;
+          }
+          return {'ok': true, 'count': sent};
+
+        default:
+          return {'ok': false, 'error': 'Commande Windows inconnue.'};
+      }
+    } catch (error) {
+      return {'ok': false, 'error': error.toString()};
+    }
+  }
+
+  Future<void> _publishLatestIncoming() async {
+    if (!BluetoothLink.instance.isPhoneAdvertising || _publishingIncoming) return;
+    _publishingIncoming = true;
+    try {
+      final conversations = await engine.conversations();
+      for (final conversation in conversations.take(30)) {
+        final messages = await engine.thread(conversation.key);
+        for (final message in messages.where((item) => !item.outgoing).toList().reversed.take(10)) {
+          final key = '${message.address}|${message.timestamp}|${message.body.hashCode}';
+          if (_publishedIncoming.contains(key)) continue;
+          final sent = await BluetoothLink.instance.sendEvent({
+            'event': 'message',
+            'message': message.toMap(),
+          });
+          if (sent) _publishedIncoming.add(key);
+        }
+      }
+    } catch (_) {
+    } finally {
+      _publishingIncoming = false;
+    }
+  }
 
   // Préférences (réglages « Chat settings »)
   bool get reactBySms => prefs?.getBool('reactBySms') ?? true;
@@ -92,7 +181,21 @@ class AppState extends ChangeNotifier {
   Future<void> init() async {
     prefs = await SharedPreferences.getInstance();
     await engine.init();
-    _sub = engine.changes.listen((_) => _schedule());
+    _sub = engine.changes.listen((_) {
+      _schedule();
+      if (Platform.isAndroid || Platform.isIOS) unawaited(_publishLatestIncoming());
+    });
+    if (Platform.isWindows) {
+      _linkSub = BluetoothLink.instance.events.listen((event) {
+        if (event['event'] == 'message' && event['message'] is Map && engine is LocalEngine) {
+          unawaited(engine.importLinkedMessage(Map<String, dynamic>.from(event['message'] as Map)));
+        }
+      });
+    } else if ((Platform.isAndroid || Platform.isIOS) && windowsBluetoothLinkEnabled) {
+      try {
+        await BluetoothLink.instance.startPhone(onCommand: _handleWindowsCommand);
+      } catch (_) {}
+    }
     engine.preferRcs = preferRcs;
     await engine.setPrefList('muted', muted.toList());
     await engine.setPrefList('blocked', blocked.toList());
@@ -137,6 +240,7 @@ class AppState extends ChangeNotifier {
   @override
   void dispose() {
     _sub?.cancel();
+    _linkSub?.cancel();
     _debounce?.cancel();
     super.dispose();
   }
