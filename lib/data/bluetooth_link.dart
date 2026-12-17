@@ -56,6 +56,7 @@ class BluetoothLink extends ChangeNotifier {
   final Map<String, BluetoothPhone> _devices = {};
   final Map<String, Completer<Map<String, dynamic>>> _pending = {};
   final Map<int, _FrameAssembly> _frames = {};
+  final Map<int, _FrameAssembly> _writeFrames = {};
   final Map<String, _MediaUpload> _uploads = {};
   final StreamController<Map<String, dynamic>> _events = StreamController<Map<String, dynamic>>.broadcast();
 
@@ -74,6 +75,7 @@ class BluetoothLink extends ChangeNotifier {
   bool _paired = false;
   int _requestCounter = 0;
   int _frameCounter = 0;
+  int _writeFrameCounter = 0;
 
   bool get isPhoneAdvertising => _phoneAdvertising;
   bool get isScanning => _scanning;
@@ -298,12 +300,35 @@ class BluetoothLink extends ChangeNotifier {
     _pending[id] = completer;
     try {
       final bytes = Uint8List.fromList(utf8.encode(jsonEncode({...command, 'requestId': id})));
-      await _central.writeCharacteristic(
+      final maximum = await _central.getMaximumWriteLength(
         peripheral,
-        characteristic,
-        value: bytes,
         type: GATTCharacteristicWriteType.withResponse,
       );
+      final chunkSize = max(20, maximum - 9);
+      final total = (bytes.length / chunkSize).ceil();
+      if (total > 65535) throw StateError('Commande Bluetooth trop volumineuse.');
+      final frameId = _writeFrameCounter++ & 0xffff;
+      for (var part = 0; part < total; part++) {
+        final start = part * chunkSize;
+        final end = min(start + chunkSize, bytes.length);
+        final packet = Uint8List(9 + end - start);
+        packet[0] = 0x50;
+        packet[1] = 0x4d;
+        packet[2] = 0x57;
+        packet[3] = (frameId >> 8) & 0xff;
+        packet[4] = frameId & 0xff;
+        packet[5] = (part >> 8) & 0xff;
+        packet[6] = part & 0xff;
+        packet[7] = (total >> 8) & 0xff;
+        packet[8] = total & 0xff;
+        packet.setRange(9, packet.length, bytes, start);
+        await _central.writeCharacteristic(
+          peripheral,
+          characteristic,
+          value: packet,
+          type: GATTCharacteristicWriteType.withResponse,
+        );
+      }
       return await completer.future.timeout(timeout);
     } finally {
       _pending.remove(id);
@@ -356,34 +381,52 @@ class BluetoothLink extends ChangeNotifier {
     }
   }
 
+  Uint8List? _collectWriteFragment(Uint8List bytes) {
+    if (bytes.length < 9 || bytes[0] != 0x50 || bytes[1] != 0x4d || bytes[2] != 0x57) {
+      return null;
+    }
+    final id = (bytes[3] << 8) | bytes[4];
+    final part = (bytes[5] << 8) | bytes[6];
+    final total = (bytes[7] << 8) | bytes[8];
+    if (total == 0 || part >= total) return null;
+    final frame = _writeFrames.putIfAbsent(id, () => _FrameAssembly(total));
+    if (frame.total != total) {
+      _writeFrames.remove(id);
+      return null;
+    }
+    frame.parts[part] = Uint8List.fromList(bytes.sublist(9));
+    if (frame.parts.any((item) => item == null)) return null;
+    _writeFrames.remove(id);
+    final builder = BytesBuilder(copy: false);
+    for (final item in frame.parts) {
+      builder.add(item!);
+    }
+    return builder.takeBytes();
+  }
+
   Future<void> _onPhoneWrite(GATTCharacteristicWriteRequestedEventArgs event) async {
     if (!_phoneAdvertising || _phoneDataCharacteristic == null || event.characteristic.uuid != _dataUuid) return;
+    Map<String, dynamic>? data;
     try {
       await _peripheral.respondWriteRequest(event.request);
-      final command = jsonDecode(utf8.decode(event.request.value));
+      final bytes = _collectWriteFragment(event.request.value);
+      if (bytes == null) return;
+      final command = jsonDecode(utf8.decode(bytes));
       if (command is! Map) return;
-      final data = Map<String, dynamic>.from(command);
+      data = Map<String, dynamic>.from(command);
       final requestId = data['requestId']?.toString();
       if (requestId == null) return;
       _activeCentral = event.central;
       final response = await _handlePhoneCommand(data);
       await _notifyJson(event.central, {'requestId': requestId, ...response});
     } catch (error) {
-      final requestId = _readRequestId(event.request.value);
+      final requestId = data?['requestId']?.toString();
       if (requestId != null) {
         try {
           await _notifyJson(event.central, {'requestId': requestId, 'ok': false, 'error': error.toString()});
         } catch (_) {}
       }
     }
-  }
-
-  String? _readRequestId(Uint8List bytes) {
-    try {
-      final value = jsonDecode(utf8.decode(bytes));
-      if (value is Map && value['requestId'] != null) return value['requestId'].toString();
-    } catch (_) {}
-    return null;
   }
 
   Future<Map<String, dynamic>> _handlePhoneCommand(Map<String, dynamic> command) async {
@@ -488,21 +531,24 @@ class BluetoothLink extends ChangeNotifier {
     if (characteristic == null) return;
     final bytes = utf8.encode(jsonEncode(value));
     final maximum = await _peripheral.getMaximumNotifyLength(central);
-    final chunkSize = max(1, maximum - 6);
+    final chunkSize = max(20, maximum - 9);
     final total = (bytes.length / chunkSize).ceil();
-    if (total > 255) throw StateError('Réponse Bluetooth trop volumineuse.');
+    if (total > 65535) throw StateError('Réponse Bluetooth trop volumineuse.');
     final id = _frameCounter++ & 0xffff;
     for (var part = 0; part < total; part++) {
       final start = part * chunkSize;
       final end = min(start + chunkSize, bytes.length);
-      final packet = Uint8List(6 + end - start);
+      final packet = Uint8List(9 + end - start);
       packet[0] = 0x50;
       packet[1] = 0x4d;
-      packet[2] = (id >> 8) & 0xff;
-      packet[3] = id & 0xff;
-      packet[4] = part;
-      packet[5] = total;
-      packet.setRange(6, packet.length, bytes, start);
+      packet[2] = 0x4e;
+      packet[3] = (id >> 8) & 0xff;
+      packet[4] = id & 0xff;
+      packet[5] = (part >> 8) & 0xff;
+      packet[6] = part & 0xff;
+      packet[7] = (total >> 8) & 0xff;
+      packet[8] = total & 0xff;
+      packet.setRange(9, packet.length, bytes, start);
       await _peripheral.notifyCharacteristic(central, characteristic, value: packet);
     }
   }
@@ -511,17 +557,17 @@ class BluetoothLink extends ChangeNotifier {
     if (_peripheralDevice?.uuid != event.peripheral.uuid ||
         _clientDataCharacteristic?.uuid != event.characteristic.uuid) return;
     final bytes = event.value;
-    if (bytes.length < 6 || bytes[0] != 0x50 || bytes[1] != 0x4d) return;
-    final id = (bytes[2] << 8) | bytes[3];
-    final part = bytes[4];
-    final total = bytes[5];
+    if (bytes.length < 9 || bytes[0] != 0x50 || bytes[1] != 0x4d || bytes[2] != 0x4e) return;
+    final id = (bytes[3] << 8) | bytes[4];
+    final part = (bytes[5] << 8) | bytes[6];
+    final total = (bytes[7] << 8) | bytes[8];
     if (total == 0 || part >= total) return;
     final frame = _frames.putIfAbsent(id, () => _FrameAssembly(total));
     if (frame.total != total) {
       _frames.remove(id);
       return;
     }
-    frame.parts[part] = Uint8List.fromList(bytes.sublist(6));
+    frame.parts[part] = Uint8List.fromList(bytes.sublist(9));
     if (frame.parts.any((item) => item == null)) return;
 
     _frames.remove(id);
