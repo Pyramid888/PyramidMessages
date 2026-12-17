@@ -162,17 +162,17 @@ def patch_ios():
         )
         if "<key>CFBundleURLTypes</key>" not in source or "<string>im</string>" not in source:
             url_types = (
-                "\\t<key>CFBundleURLTypes</key>\\n"
-                "\\t<array>\\n"
-                "\\t\\t<dict>\\n"
-                "\\t\\t\\t<key>CFBundleURLName</key>\\n"
-                "\\t\\t\\t<string>fr.lastapps.bulle.messaging</string>\\n"
-                "\\t\\t\\t<key>CFBundleURLSchemes</key>\\n"
-                "\\t\\t\\t<array>\\n"
-                "\\t\\t\\t\\t<string>im</string>\\n"
-                "\\t\\t\\t</array>\\n"
-                "\\t\\t</dict>\\n"
-                "\\t</array>\\n"
+                "\t<key>CFBundleURLTypes</key>\n"
+                "\t<array>\n"
+                "\t\t<dict>\n"
+                "\t\t\t<key>CFBundleURLName</key>\n"
+                "\t\t\t<string>fr.lastapps.bulle.messaging</string>\n"
+                "\t\t\t<key>CFBundleURLSchemes</key>\n"
+                "\t\t\t<array>\n"
+                "\t\t\t\t<string>im</string>\n"
+                "\t\t\t</array>\n"
+                "\t\t</dict>\n"
+                "\t</array>\n"
             )
             closing = source.rfind("</dict>")
             source = source[:closing] + url_types + source[closing:]
@@ -259,14 +259,14 @@ def patch_ios():
                 if closing < 0:
                     raise SystemExit("AppDelegate.swift has no closing class brace.")
                 url_handler = (
-                    "\\n\\n  override func application(_ app: UIApplication, open url: URL, "
+                    "\n\n  override func application(_ app: UIApplication, open url: URL, "
                     "options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {"
-                    "\\n    if url.scheme?.lowercased() == \\\"im\\\" {"
-                    "\\n      IosTelephonyMessaging.shared.handleMessagingURL(url)"
-                    "\\n      return true"
-                    "\\n    }"
-                    "\\n    return super.application(app, open: url, options: options)"
-                    "\\n  }\\n"
+                    "\n    if url.scheme?.lowercased() == \\"im\\" {"
+                    "\n      IosTelephonyMessaging.shared.handleMessagingURL(url)"
+                    "\n      return true"
+                    "\n    }"
+                    "\n    return super.application(app, open: url, options: options)"
+                    "\n  }\n"
                 )
                 source = source[:closing] + url_handler + source[closing:]
             source += "\n\n" + "\n".join(body).strip() + "\n"
