@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../data/bluetooth_link.dart';
 import '../data/models.dart';
 import '../data/store.dart';
 import '../keyboard/bulle_keyboard.dart';
@@ -12,6 +13,7 @@ import '../keyboard/layouts.dart';
 import '../theme/one_ui.dart';
 import '../theme/wallpapers.dart';
 import 'widgets.dart';
+import 'bluetooth_link_page.dart';
 
 // ---------------------------------------------------------------------------
 // Briques de réglages : en-tête simple (flèche + titre), cartes arrondies, séparateurs.
@@ -152,6 +154,17 @@ class MessagesSettingsPage extends StatelessWidget {
           SRow('Numéros bloqués et spam', onTap: () => _go(context, BlockedPage(state: state))),
           SRow('Messages favoris', onTap: () => _go(context, StarredPage(state: state))),
         ]),
+        if (Platform.isAndroid || Platform.isIOS || Platform.isWindows)
+          SGroup([
+            SRow(
+              'Liaison avec Windows par Bluetooth',
+              subtitle: Platform.isWindows
+                  ? (BluetoothLink.instance.isPaired ? 'Téléphone associé' : 'Connecter un téléphone')
+                  : (state.windowsBluetoothLinkEnabled ? 'Activée' : 'Désactivée'),
+              linkSubtitle: true,
+              onTap: () => _go(context, BluetoothLinkPage(state: state)),
+            ),
+          ]),
         const SSection('Confidentialité'),
         SGroup([
           SRow('Autorisations', onTap: () => openAppSettings()),
