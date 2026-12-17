@@ -37,7 +37,12 @@ class _ConversationsPageState extends State<ConversationsPage> {
   }
 
   Future<void> _firstRun() async {
-    if (st.engine.platform == 'android') await st.onPermissionsGranted();
+    if (st.engine.platform != 'android') return;
+    final granted = await requestSmsPermissions();
+    if (!granted || !mounted) return;
+    await st.onPermissionsGranted();
+    if (!st.isDefault) await st.becomeDefault();
+    if (mounted) setState(() {});
   }
 
   @override
