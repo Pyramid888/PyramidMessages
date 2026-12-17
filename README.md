@@ -41,5 +41,5 @@ La version Windows fournit l’interface de PyramidMessages et ses fonctions loc
 ## Compatibilité
 
 - Android 8.0 ou version ultérieure.
-- iPhone avec une version d’iOS compatible avec les fonctions proposées.
+- iPhone sous iOS 26 ou version ultérieure pour TelephonyMessagingKit.
 - Windows 10 ou version ultérieure.
