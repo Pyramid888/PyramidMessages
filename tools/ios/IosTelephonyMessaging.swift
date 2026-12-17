@@ -34,10 +34,16 @@ final class IosTelephonyMessaging: NSObject, MFMessageComposeViewControllerDeleg
         case "drainInbox":
             result(drain())
         case "openDefaultAppsSettings":
-            let settingsURL: String
-            settingsURL = UIApplication.openSettingsURLString
-            if let url = URL(string: settingsURL) { UIApplication.shared.open(url) }
-            result(nil)
+            DispatchQueue.main.async {
+                if #available(iOS 18.2, *) {
+                    if let url = URL(string: UIApplication.openDefaultApplicationsSettingsURLString) {
+                        UIApplication.shared.open(url)
+                    }
+                } else if let url = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
+                result(nil)
+            }
         case "allContacts":
             let store = CNContactStore()
             store.requestAccess(for: .contacts) { ok, _ in
@@ -110,6 +116,18 @@ final class IosTelephonyMessaging: NSObject, MFMessageComposeViewControllerDeleg
         }
         composeResult?(out)
         composeResult = nil
+    }
+
+    func handleMessagingURL(_ url: URL) {
+        guard url.scheme?.lowercased() == "im" else { return }
+        let raw = String(url.absoluteString.dropFirst(3))
+        let address = (raw.components(separatedBy: CharacterSet(charactersIn: "?#")).first ?? "")
+            .removingPercentEncoding?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !address.isEmpty else { return }
+        DispatchQueue.main.async {
+            self.channel?.invokeMethod("openMessagingURL", arguments: address)
+        }
     }
 
     private func isConfigured() -> Bool {
