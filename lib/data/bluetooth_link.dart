@@ -293,7 +293,7 @@ class BluetoothLink extends ChangeNotifier {
     final characteristic = _clientDataCharacteristic;
     if (peripheral == null || characteristic == null) throw StateError('Aucun téléphone connecté.');
 
-    final id = '${DateTime.now().microsecondsSinceEpoch}-\${_requestCounter++}';
+    final id = '${DateTime.now().microsecondsSinceEpoch}-${_requestCounter++}';
     final completer = Completer<Map<String, dynamic>>();
     _pending[id] = completer;
     try {
