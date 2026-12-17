@@ -87,6 +87,9 @@ jobs:
       - name: Generate Windows project
         shell: pwsh
         run: flutter create --project-name bulle --org fr.lastapps --platforms=windows .
+      - name: Configure native Windows
+        shell: pwsh
+        run: python tools/patch_android.py
       - name: Resolve packages
         run: flutter pub get
       - name: Build Windows application
