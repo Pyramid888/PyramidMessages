@@ -4,7 +4,7 @@ import MessageUI
 import Contacts
 import UserNotifications
 import UniformTypeIdentifiers
-#if canImport(TelephonyMessagingKit)
+#if false
 import TelephonyMessagingKit
 #endif
 
@@ -35,11 +35,7 @@ final class IosTelephonyMessaging: NSObject, MFMessageComposeViewControllerDeleg
             result(drain())
         case "openDefaultAppsSettings":
             let settingsURL: String
-            if #available(iOS 18.2, *) {
-                settingsURL = UIApplication.openDefaultApplicationsSettingsURLString
-            } else {
-                settingsURL = UIApplication.openSettingsURLString
-            }
+            settingsURL = UIApplication.openSettingsURLString
             if let url = URL(string: settingsURL) { UIApplication.shared.open(url) }
             result(nil)
         case "allContacts":
@@ -117,7 +113,7 @@ final class IosTelephonyMessaging: NSObject, MFMessageComposeViewControllerDeleg
     }
 
     private func isConfigured() -> Bool {
-        #if canImport(TelephonyMessagingKit)
+        #if false
         if #available(iOS 26.0, *) { return TelephonyMessagingSession.shared.isConfiguredForCarrierMessaging }
         #endif
         return false
@@ -126,7 +122,7 @@ final class IosTelephonyMessaging: NSObject, MFMessageComposeViewControllerDeleg
     // MARK: - Envoi
 
     private func sendText(address: String, body: String, id: String, preferRcs: Bool) async -> Bool {
-        #if canImport(TelephonyMessagingKit)
+        #if false
         if #available(iOS 26.0, *) {
             let session = TelephonyMessagingSession.shared
             guard session.isConfiguredForCarrierMessaging, let sid = firstServiceID() else { return false }
@@ -150,7 +146,7 @@ final class IosTelephonyMessaging: NSObject, MFMessageComposeViewControllerDeleg
     }
 
     private func sendMMS(address: String, body: String, path: String, mime: String, id: String) async -> Bool {
-        #if canImport(TelephonyMessagingKit)
+        #if false
         if #available(iOS 26.0, *) {
             let session = TelephonyMessagingSession.shared
             guard session.isConfiguredForCarrierMessaging, let sid = firstServiceID(),
@@ -173,7 +169,7 @@ final class IosTelephonyMessaging: NSObject, MFMessageComposeViewControllerDeleg
         return false
     }
 
-    #if canImport(TelephonyMessagingKit)
+    #if false
     @available(iOS 26.0, *)
     private func firstServiceID() -> CellularServiceID? {
         guard let list = try? TelephonyMessagingSession.shared.cellularServices, let first = list.first else { return nil }
@@ -184,7 +180,7 @@ final class IosTelephonyMessaging: NSObject, MFMessageComposeViewControllerDeleg
     // MARK: - Réception (SMS, MMS, RCS texte)
 
     private func startListening() {
-        #if canImport(TelephonyMessagingKit)
+        #if false
         guard !started else { return }
         if #available(iOS 26.0, *) {
             let session = TelephonyMessagingSession.shared
