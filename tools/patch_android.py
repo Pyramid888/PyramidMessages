@@ -118,12 +118,12 @@ def patch_windows():
     if definition in source:
         return
 
-    project_line = re.search(r"(?m)^project\\([^\\n]*\\)\\s*$", source)
+    project_line = re.search(r"(?m)^project\([^\n]*\)\s*$", source)
     if project_line is None:
         raise SystemExit("Windows CMake project declaration was not found.")
     source = (
         source[:project_line.end()]
-        + "\\n\\n"
+        + "\n\n"
         + definition
         + source[project_line.end():]
     )
