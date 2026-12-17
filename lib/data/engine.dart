@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'bluetooth_link.dart';
 import 'models.dart';
 import 'wire.dart';
 
@@ -330,6 +331,14 @@ class LocalEngine implements Engine {
 
   /// Envoi effectif d'un texte. Retourne vrai si la plateforme l'a pris en charge.
   Future<bool> _dispatch(String address, String wire, int id) async {
+    if (Platform.isWindows) {
+      try {
+        await BluetoothLink.instance.sendText(address, wire);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
     if (_carrier) {
       try {
         return (await _ios.invokeMethod<bool>('send',
@@ -350,10 +359,40 @@ class LocalEngine implements Engine {
     return launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
+  Future<void> importLinkedMessage(Map<String, dynamic> raw) async {
+    final remote = Msg.fromMap(raw);
+    final exists = _msgs.any((message) =>
+        message.address == remote.address &&
+        message.timestamp == remote.timestamp &&
+        message.outgoing == remote.outgoing &&
+        message.body == remote.body);
+    if (exists) return;
+    _msgs.add(Msg(
+      id: _nextId++,
+      threadKey: remote.threadKey,
+      address: remote.address,
+      body: remote.body,
+      timestamp: remote.timestamp,
+      outgoing: remote.outgoing,
+      status: remote.status,
+      isMms: remote.isMms,
+      mediaPath: null,
+      mediaMime: remote.mediaMime,
+      durationMs: remote.durationMs,
+      replyToId: null,
+      replyPreview: remote.replyPreview,
+      read: remote.read,
+    ));
+    await _save();
+  }
+
   @override
   Future<void> sendText(String address, String body, {int? replyToId, int? at}) async {
-    if (!Platform.isIOS) {
+    if (!Platform.isIOS && !Platform.isWindows) {
       throw UnsupportedOnPlatform("L'envoi de SMS cellulaires n'est pas disponible sur cette plateforme.");
+    }
+    if (Platform.isWindows && !BluetoothLink.instance.isPaired) {
+      throw UnsupportedOnPlatform("Associez d'abord un téléphone dans les réglages Bluetooth de PyramidMessages.");
     }
     final text = body.trim();
     if (text.isEmpty) return;
@@ -378,6 +417,18 @@ class LocalEngine implements Engine {
     if (m.isMms && m.mediaPath != null) {
       bool okm = false;
       try {
+        if (Platform.isWindows) {
+          await BluetoothLink.instance.sendMediaFile(
+            address: m.address,
+            path: m.mediaPath!,
+            mime: m.mediaMime ?? 'application/octet-stream',
+            caption: m.body,
+          );
+          okm = true;
+          _set(id, St.sent);
+          await _save();
+          return;
+        }
         if (!_carrier) {
           // Sans droit Apple : feuille Messages du système avec la pièce jointe (l'utilisateur touche Envoyer).
           final r = await _ios.invokeMethod<String>('compose',
@@ -425,8 +476,11 @@ class LocalEngine implements Engine {
   @override
   Future<void> sendMedia(String address, String path, String mime,
       {String caption = '', int? durationMs, int? replyToId, int? at}) async {
-    if (!_carrier && !Platform.isIOS) {
+    if (!_carrier && !Platform.isIOS && !Platform.isWindows) {
       throw UnsupportedOnPlatform("Photos et vocaux non disponibles sur cette plateforme.");
+    }
+    if (Platform.isWindows && !BluetoothLink.instance.isPaired) {
+      throw UnsupportedOnPlatform("Associez d'abord un téléphone dans les réglages Bluetooth de PyramidMessages.");
     }
     final now = DateTime.now().millisecondsSinceEpoch;
     final id = _nextId++;
