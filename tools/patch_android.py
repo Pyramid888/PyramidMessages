@@ -21,6 +21,14 @@ def patch_android():
 
     source = gradle.read_text(encoding="utf-8")
     if gradle.suffix == ".kts":
+        source = re.sub(r'(?m)^\\s*namespace\\s*=\\s*"[^"]+"', '    namespace = "fr.lastapps.bulle"', source, count=1)
+        source = re.sub(r'(?m)^\\s*applicationId\\s*=\\s*"[^"]+"', '        applicationId = "com.pyramid.messages"', source, count=1)
+    else:
+        source = re.sub(r"(?m)^\\s*namespace\\s+['\"][^'\"]+['\"]", "    namespace 'fr.lastapps.bulle'", source, count=1)
+        source = re.sub(r"(?m)^\\s*applicationId\\s+['\"][^'\"]+['\"]", "        applicationId 'com.pyramid.messages'", source, count=1)
+    if "namespace" not in source or "applicationId" not in source or "com.pyramid.messages" not in source:
+        raise SystemExit("Unable to set Android namespace and application ID.")
+    if gradle.suffix == ".kts":
         source, count = re.subn(
             r"minSdk\s*=\s*(?:flutter\.minSdkVersion|\d+)",
             "minSdk = 26",
