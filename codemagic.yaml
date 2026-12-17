@@ -6,6 +6,7 @@ definitions:
       flutter create --project-name bulle --org fr.lastapps --platforms=android,ios .
       python3 tools/patch_android.py
       flutter pub get
+      dart run flutter_launcher_icons
 
 workflows:
   android:
