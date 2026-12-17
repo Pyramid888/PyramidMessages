@@ -1,0 +1,98 @@
+name: Build PyramidMessages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate Android project
+        run: flutter create --project-name bulle --org fr.lastapps --platforms=android .
+      - name: Configure native Android
+        run: python3 tools/patch_android.py
+      - name: Resolve packages
+        run: flutter pub get
+      - name: Build APK
+        run: flutter build apk --release
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PyramidMessages-Android
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+  ios:
+    name: iOS application
+    runs-on: macos-26
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate iOS project
+        run: flutter create --project-name bulle --org fr.lastapps --platforms=ios .
+      - name: Configure native iOS
+        run: python3 tools/patch_android.py
+      - name: Resolve packages
+        run: flutter pub get
+      - name: Build unsigned iOS application
+        run: flutter build ios --release --no-codesign
+      - name: Archive application
+        run: ditto -c -k --sequesterRsrc --keepParent build/ios/iphoneos/Runner.app PyramidMessages-iOS-app.zip
+      - name: Upload iOS application
+        uses: actions/upload-artifact@v4
+        with:
+          name: PyramidMessages-iOS
+          path: PyramidMessages-iOS-app.zip
+          if-no-files-found: error
+
+  windows:
+    name: Windows application
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate Windows project
+        shell: pwsh
+        run: flutter create --project-name bulle --org fr.lastapps --platforms=windows .
+      - name: Resolve packages
+        run: flutter pub get
+      - name: Build Windows application
+        run: flutter build windows --release
+      - name: Archive application
+        shell: pwsh
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath PyramidMessages-Windows.zip -Force
+      - name: Upload Windows application
+        uses: actions/upload-artifact@v4
+        with:
+          name: PyramidMessages-Windows
+          path: PyramidMessages-Windows.zip
+          if-no-files-found: error
