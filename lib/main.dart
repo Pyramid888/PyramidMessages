@@ -16,8 +16,8 @@ final navKey = GlobalKey<NavigatorState>();
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final state = AppState(Engine.create());
-  runApp(BulleApp(state));
   await state.init();
+  runApp(BulleApp(state));
 }
 
 class BulleApp extends StatefulWidget {
