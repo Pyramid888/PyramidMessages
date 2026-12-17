@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -33,6 +34,23 @@ class AppState extends ChangeNotifier {
       await BluetoothLink.instance.stopPhone();
     }
     notifyListeners();
+  }
+
+  Future<Map<String, dynamic>> _linkedPayload(Msg message) async {
+    final payload = message.toMap();
+    final path = message.mediaPath;
+    if (message.isMms && path != null) {
+      try {
+        final file = File(path);
+        if (await file.exists()) {
+          final bytes = await file.readAsBytes();
+          if (bytes.isNotEmpty && bytes.length <= 160 * 1024) {
+            payload['mediaData'] = base64Encode(bytes);
+          }
+        }
+      } catch (_) {}
+    }
+    return payload;
   }
 
   Future<Map<String, dynamic>> _handleWindowsCommand(Map<String, dynamic> command) async {
@@ -70,7 +88,7 @@ class AppState extends ChangeNotifier {
           for (final message in messages.take(100)) {
             final ok = await BluetoothLink.instance.sendEvent({
               'event': 'message',
-              'message': message.toMap(),
+              'message': await _linkedPayload(message),
             });
             if (ok) sent++;
           }
@@ -91,14 +109,17 @@ class AppState extends ChangeNotifier {
       final conversations = await engine.conversations();
       for (final conversation in conversations.take(30)) {
         final messages = await engine.thread(conversation.key);
-        for (final message in messages.where((item) => !item.outgoing).toList().reversed.take(10)) {
-          final key = '${message.address}|${message.timestamp}|${message.body.hashCode}';
+        for (final message in messages.reversed.take(12)) {
+          final key = '${message.address}|${message.timestamp}|${message.body.hashCode}|${message.outgoing}|${message.status}';
           if (_publishedIncoming.contains(key)) continue;
           final sent = await BluetoothLink.instance.sendEvent({
             'event': 'message',
-            'message': message.toMap(),
+            'message': await _linkedPayload(message),
           });
-          if (sent) _publishedIncoming.add(key);
+          if (sent) {
+            _publishedIncoming.add(key);
+            if (_publishedIncoming.length > 2000) _publishedIncoming.clear();
+          }
         }
       }
     } catch (_) {
