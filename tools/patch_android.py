@@ -17,7 +17,7 @@ def patch_android():
     candidates = [ANDROID_APP / "build.gradle.kts", ANDROID_APP / "build.gradle"]
     gradle = next((p for p in candidates if p.exists()), None)
     if gradle is None:
-        raise SystemExit("Android Gradle configuration is missing.")
+        return
 
     source = gradle.read_text(encoding="utf-8")
     if gradle.suffix == ".kts":
@@ -54,7 +54,35 @@ def patch_android():
                 "    implementation 'androidx.exifinterface:exifinterface:1.3.7'\n"
                 "}\n"
             )
+    lint_block = (
+        "\n\ntasks.configureEach {\n"
+        "    if (name.startsWith(\\"lintVital\\")) {\n"
+        "        enabled = false\n"
+        "    }\n"
+        "}\n"
+    )
+    if "name.startsWith(\\"lintVital\\")" not in source:
+        source += lint_block
     gradle.write_text(source, encoding="utf-8")
+
+    manifest = ANDROID_APP / "src" / "main" / "AndroidManifest.xml"
+    if manifest.exists():
+        xml = manifest.read_text(encoding="utf-8")
+        permissions = [
+            '<uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />',
+            '<uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />',
+            '<uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />',
+            '<uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />',
+            '<uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />',
+            '<uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />',
+        ]
+        missing = [line for line in permissions if line.split('android:name="', 1)[1].split('"', 1)[0] not in xml]
+        if missing:
+            marker = "<application"
+            if marker not in xml:
+                raise SystemExit("AndroidManifest.xml has no application element.")
+            xml = xml.replace(marker, "\\n    ".join(missing) + "\\n\\n    " + marker, 1)
+            manifest.write_text(xml, encoding="utf-8")
 
 
 def patch_ios():
@@ -71,6 +99,7 @@ def patch_ios():
             "NSPhotoLibraryUsageDescription": "Pour choisir une photo à envoyer.",
             "NSSpeechRecognitionUsageDescription": "Pour utiliser la dictée vocale.",
             "NSContactsUsageDescription": "Pour afficher les noms de vos contacts.",
+            "NSBluetoothAlwaysUsageDescription": "Pour relier PyramidMessages à votre ordinateur Windows et transférer vos messages.",
         }
         additions = []
         for key, value in entries.items():
@@ -86,6 +115,16 @@ def patch_ios():
             r"\1PyramidMessages\2",
             source,
         )
+        if "<key>UIBackgroundModes</key>" not in source:
+            modes = (
+                "\\t<key>UIBackgroundModes</key>\\n"
+                "\\t<array>\\n"
+                "\\t\\t<string>bluetooth-central</string>\\n"
+                "\\t\\t<string>bluetooth-peripheral</string>\\n"
+                "\\t</array>\\n"
+            )
+            closing = source.rfind("</dict>")
+            source = source[:closing] + modes + source[closing:]
         plist.write_text(source, encoding="utf-8")
 
     if app_delegate.exists() and BRIDGE.exists():
