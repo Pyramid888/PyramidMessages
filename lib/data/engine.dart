@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -361,28 +362,85 @@ class LocalEngine implements Engine {
 
   Future<void> importLinkedMessage(Map<String, dynamic> raw) async {
     final remote = Msg.fromMap(raw);
-    final exists = _msgs.any((message) =>
+    final exact = _msgs.indexWhere((message) =>
         message.address == remote.address &&
         message.timestamp == remote.timestamp &&
         message.outgoing == remote.outgoing &&
         message.body == remote.body);
-    if (exists) return;
-    _msgs.add(Msg(
-      id: _nextId++,
-      threadKey: remote.threadKey,
-      address: remote.address,
-      body: remote.body,
-      timestamp: remote.timestamp,
-      outgoing: remote.outgoing,
-      status: remote.status,
-      isMms: remote.isMms,
-      mediaPath: null,
-      mediaMime: remote.mediaMime,
-      durationMs: remote.durationMs,
-      replyToId: null,
-      replyPreview: remote.replyPreview,
-      read: remote.read,
-    ));
+    final match = exact >= 0
+        ? exact
+        : _msgs.indexWhere((message) =>
+            message.address == remote.address &&
+            message.outgoing == remote.outgoing &&
+            message.body == remote.body &&
+            (message.timestamp - remote.timestamp).abs() <= 5000);
+
+    String? receivedMediaPath;
+    final mediaData = raw['mediaData'];
+    if (mediaData is String && (match < 0 || _msgs[match].mediaPath == null)) {
+      try {
+        final bytes = base64Decode(mediaData);
+        if (bytes.isNotEmpty && bytes.length <= 160 * 1024) {
+          final root = await getApplicationDocumentsDirectory();
+          final directory = Directory('${root.path}/linked_media');
+          await directory.create(recursive: true);
+          final extension = switch (remote.mediaMime) {
+            'image/png' => '.png',
+            'image/webp' => '.webp',
+            'image/gif' => '.gif',
+            'audio/mp4' => '.m4a',
+            'audio/amr' => '.amr',
+            'audio/aac' => '.aac',
+            _ => '.jpg',
+          };
+          final file = File('${directory.path}/${DateTime.now().microsecondsSinceEpoch}$extension');
+          await file.writeAsBytes(bytes, flush: true);
+          receivedMediaPath = file.path;
+        }
+      } catch (_) {}
+    }
+
+    if (match >= 0) {
+      final current = _msgs[match];
+      final next = Msg(
+        id: current.id,
+        threadKey: current.threadKey,
+        address: current.address,
+        body: remote.body,
+        timestamp: current.timestamp,
+        outgoing: remote.outgoing,
+        status: remote.status,
+        isMms: receivedMediaPath != null || current.isMms,
+        mediaPath: receivedMediaPath ?? current.mediaPath,
+        mediaMime: receivedMediaPath != null ? remote.mediaMime : current.mediaMime,
+        durationMs: remote.durationMs == 0 ? current.durationMs : remote.durationMs,
+        replyToId: current.replyToId,
+        replyPreview: remote.replyPreview ?? current.replyPreview,
+        read: remote.read,
+      );
+      if (current.status == next.status &&
+          current.isMms == next.isMms &&
+          current.mediaPath == next.mediaPath &&
+          current.read == next.read) return;
+      _msgs[match] = next;
+    } else {
+      _msgs.add(Msg(
+        id: _nextId++,
+        threadKey: remote.threadKey,
+        address: remote.address,
+        body: remote.body,
+        timestamp: remote.timestamp,
+        outgoing: remote.outgoing,
+        status: remote.status,
+        isMms: receivedMediaPath != null,
+        mediaPath: receivedMediaPath,
+        mediaMime: receivedMediaPath == null ? null : remote.mediaMime,
+        durationMs: remote.durationMs,
+        replyToId: null,
+        replyPreview: remote.replyPreview,
+        read: remote.read,
+      ));
+    }
     await _save();
   }
 
