@@ -91,12 +91,22 @@ def patch_ios():
         if "final class IosTelephonyMessaging" not in source:
             imports = []
             body = []
-            for line in bridge.splitlines():
+            lines = bridge.splitlines()
+            index = 0
+            while index < len(lines):
+                line = lines[index]
+                if line == "#if canImport(TelephonyMessagingKit)" and index + 2 < len(lines):
+                    block = lines[index:index + 3]
+                    if block[1] == "import TelephonyMessagingKit" and block[2] == "#endif":
+                        imports.append("\n".join(block))
+                        index += 3
+                        continue
                 if line.startswith("import "):
                     if line not in source:
                         imports.append(line)
                 else:
                     body.append(line)
+                index += 1
             source = re.sub(
                 r"(?m)^(import .*\n)+",
                 lambda match: match.group(0) + "".join(x + "\n" for x in imports),
