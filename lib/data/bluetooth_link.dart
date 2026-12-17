@@ -517,8 +517,8 @@ class BluetoothLink extends ChangeNotifier {
     return handler(command);
   }
 
-  bool _constantTimeEquals(String? left, String right) {
-    if (left == null || left.length != right.length) return false;
+  bool _constantTimeEquals(String? left, String? right) {
+    if (left == null || right == null || left.length != right.length) return false;
     var difference = 0;
     for (var index = 0; index < right.length; index++) {
       difference |= left.codeUnitAt(index) ^ right.codeUnitAt(index);
