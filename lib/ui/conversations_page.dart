@@ -336,10 +336,6 @@ class _ConversationsPageState extends State<ConversationsPage> {
       title = 'Définir comme appli SMS';
       body = 'Pour recevoir et envoyer vos SMS/MMS, PyramidMessages doit être votre appli de messages par défaut.';
       button = 'Définir par défaut';
-    } else if (st.engine.platform == 'ios' && !st.engine.isFullSmsApp) {
-      title = 'Choisir PyramidMessages comme messagerie';
-      body = "Dans l'UE (iOS 26+) : Réglages ▸ Apps ▸ Apps par défaut ▸ Messagerie. Sinon, l'envoi passe par la feuille d'envoi du système.";
-      button = 'Ouvrir les réglages';
     }
     if (title == null) return const SizedBox.shrink();
     return Container(

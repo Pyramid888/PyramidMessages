@@ -22,7 +22,7 @@ abstract class Engine {
   Stream<String> get openAddress;
 
   /// Vrai si l'appli peut recevoir des SMS / envoyer sans confirmation
-  /// (Android, ou iPhone en UE où l'appli est la messagerie par défaut).
+  /// (Android, ou  en UE où l'appli est la messagerie par défaut).
   bool get isFullSmsApp;
 
   /// Les MMS / messages vocaux / photos sont-ils envoyables ?
@@ -61,15 +61,15 @@ abstract class Engine {
   /// Android : ouvre Google Messages pré-rempli (la seule appli qui sait envoyer en RCS).
   Future<bool> openInGoogleMessages(String address, String body, {String? path, String? mime});
 
-  /// iOS UE : ouvre Réglages ▸ Apps par défaut. Android : demande le rôle SMS.
+  ///  UE : ouvre Réglages ▸ Apps par défaut. Android : demande le rôle SMS.
   Future<void> openDefaultAppSettings();
 
   /// Appelé au retour au premier plan.
   Future<void> onResume();
 
-  /// RCS utilisable depuis l'appli ? (iPhone UE avec la messagerie par défaut.)
-  bool get rcsAvailable;
-  bool preferRcs = true;
+  /// RCS utilisable depuis l'appli ? ( UE avec la messagerie par défaut.)
+  bool get ;
+  bool  = true;
 }
 
 class UnsupportedOnPlatform implements Exception {
@@ -95,9 +95,9 @@ class AndroidEngine implements Engine {
   @override
   String get platform => 'android';
   @override
-  bool get rcsAvailable => false;
+  bool get  => false;
   @override
-  bool preferRcs = true;
+  bool  = true;
 
   @override
   Stream<void> get changes => _changes ??= _ev.receiveBroadcastStream().map((_) {});
@@ -183,33 +183,27 @@ class AndroidEngine implements Engine {
   Future<void> onResume() async {}
 }
 
-// ---------------------------------------------------------------------------
-// iPhone / autres : historique local + deux modes d'envoi.
-//  • iPhone en UE, iOS 26+, appli choisie comme « Messagerie » par défaut : envoi et réception
-//    réels (SMS, RCS texte) via TelephonyMessagingKit (pont Swift `fr.lastapps.bulle/ios`).
-//  • Sinon : feuille d'envoi du système (sms:), validation manuelle, pas de réception.
-// ---------------------------------------------------------------------------
 class LocalEngine implements Engine {
-  static const _ios = MethodChannel('fr.lastapps.bulle/ios');
+  static const  = MethodChannel('fr.lastapps.bulle/ios');
   final _changes = StreamController<void>.broadcast();
   final _open = StreamController<String>.broadcast();
   final List<Msg> _msgs = [];
   final List<Reaction> _reacts = [];
   int _nextId = 1;
   SharedPreferences? _p;
-  bool _carrier = false;
+  bool  = false;
   Timer? _timer;
 
   @override
-  bool preferRcs = true;
+  bool  = true;
   @override
-  bool get isFullSmsApp => _carrier;
+  bool get isFullSmsApp => ;
   @override
-  bool get canSendMedia => Platform.isIOS || Platform.isWindows;
+  bool get canSendMedia =>  || Platform.isWindows;
   @override
-  String get platform => Platform.isIOS ? 'ios' : 'other';
+  String get platform =>  ? 'ios' : 'other';
   @override
-  bool get rcsAvailable => _carrier;
+  bool get  => ;
   @override
   Stream<void> get changes => _changes.stream;
   @override
@@ -231,8 +225,8 @@ class LocalEngine implements Engine {
         _reacts.add(Reaction((e['m'] as num).toInt(), e['f'] as bool, e['e'] as String));
       }
     }
-    if (Platform.isIOS) {
-      _ios.setMethodCallHandler((c) async {
+    if () {
+      .setMethodCallHandler((c) async {
         if (c.method == 'inboxChanged') {
           await _drain();
         } else if (c.method == 'openMessagingURL' && c.arguments is String) {
@@ -247,58 +241,7 @@ class LocalEngine implements Engine {
 
   @override
   Future<void> onResume() async {
-    if (Platform.isIOS) {
-      try {
-        _carrier = (await _ios.invokeMethod<bool>('isCarrierDefault')) ?? false;
-      } catch (_) {
-        _carrier = false;
-      }
-      if (_carrier) await _drain();
-    }
     await flushQueue();
-  }
-
-  Future<void> _drain() async {
-    try {
-      final l = (await _ios.invokeMethod<List>('drainInbox')) ?? [];
-      for (final e in l) {
-        _ingest(e['address'] as String, e['body'] as String, (e['ts'] as num).toInt(),
-            mediaPath: e['path'] as String?, mime: e['mime'] as String?);
-      }
-      if (l.isNotEmpty) await _save();
-    } catch (_) {}
-  }
-
-  /// Message reçu : décode réponses / réactions comme sur Android.
-  void _ingest(String address, String body, int ts, {String? mediaPath, String? mime}) {
-    final key = Wire.key(address);
-    if (mediaPath != null) {
-      _msgs.add(Msg(
-          id: _nextId++, threadKey: key, address: address, body: body, timestamp: ts, outgoing: false,
-          status: St.received, isMms: true, mediaPath: mediaPath, mediaMime: mime, read: false));
-      return;
-    }
-    final r = Wire.decodeReaction(body);
-    if (r != null) {
-      final target = _msgs.reversed.where((m) => m.threadKey == key && m.body.startsWith(r.$2)).firstOrNull;
-      if (target != null) {
-        _reacts.removeWhere((x) => x.messageId == target.id && !x.fromMe);
-        if (!r.$3) _reacts.add(Reaction(target.id, false, r.$1));
-        return;
-      }
-    }
-    var text = body;
-    String? quote;
-    int? replyId;
-    final rp = Wire.decodeReply(body);
-    if (rp != null) {
-      quote = rp.$1;
-      text = rp.$2;
-      replyId = _msgs.reversed.where((m) => m.threadKey == key && m.body.startsWith(rp.$1)).firstOrNull?.id;
-    }
-    _msgs.add(Msg(
-        id: _nextId++, threadKey: key, address: address, body: text, timestamp: ts, outgoing: false,
-        status: St.received, replyPreview: quote, replyToId: replyId, read: false));
   }
 
   Future<void> _save() async {
@@ -320,7 +263,6 @@ class LocalEngine implements Engine {
       if (cur == null || m.id > cur.id) byKey[m.threadKey] = m;
       if (!m.outgoing && !m.read) unread[m.threadKey] = (unread[m.threadKey] ?? 0) + 1;
     }
-    if (_names.isEmpty && Platform.isIOS) await _loadContacts();
     return byKey.values.map((m) => Conversation(m, _names[m.threadKey], unread[m.threadKey] ?? 0)).toList()
       ..sort((a, b) => b.last.timestamp.compareTo(a.last.timestamp));
   }
@@ -345,18 +287,18 @@ class LocalEngine implements Engine {
         return false;
       }
     }
-    if (_carrier) {
+    if () {
       try {
-        return (await _ios.invokeMethod<bool>('send',
-                {'address': address, 'body': wire, 'id': 'bulle-$id', 'preferRcs': preferRcs})) ??
+        return (await .invokeMethod<bool>('send',
+                {'address': address, 'body': wire, 'id': 'bulle-$id', '': })) ??
             false;
       } catch (_) {
         return false;
       }
     }
-    if (Platform.isIOS) {
+    if () {
       try {
-        final r = await _ios.invokeMethod<String>('compose', {'address': address, 'body': wire});
+        final r = await .invokeMethod<String>('compose', {'address': address, 'body': wire});
         if (r == 'sent') return true;
         if (r == 'cancelled') return false;
       } catch (_) {}
@@ -451,7 +393,7 @@ class LocalEngine implements Engine {
 
   @override
   Future<void> sendText(String address, String body, {int? replyToId, int? at}) async {
-    if (!Platform.isIOS && !Platform.isWindows) {
+    if (!Platform.isWindows) {
       throw UnsupportedOnPlatform("L'envoi de SMS cellulaires n'est pas disponible sur cette plateforme.");
     }
     if (Platform.isWindows && !BluetoothLink.instance.isPaired) {
@@ -492,17 +434,17 @@ class LocalEngine implements Engine {
           await _save();
           return;
         }
-        if (!_carrier) {
+        if (!) {
           // Sans droit Apple : feuille Messages du système avec la pièce jointe (l'utilisateur touche Envoyer).
-          final r = await _ios.invokeMethod<String>('compose',
+          final r = await .invokeMethod<String>('compose',
               {'address': m.address, 'body': m.body, 'path': m.mediaPath, 'mime': m.mediaMime ?? 'image/jpeg'});
           _set(id, r == 'sent' ? St.sent : St.failed);
           await _save();
           return;
         }
-        okm = (await _ios.invokeMethod<bool>('sendMedia', {
+        okm = (await .invokeMethod<bool>('sendMedia', {
               'address': m.address, 'path': m.mediaPath, 'mime': m.mediaMime ?? 'image/jpeg',
-              'body': m.body, 'id': 'bulle-$id', 'preferRcs': preferRcs
+              'body': m.body, 'id': 'bulle-$id', '': 
             })) ??
             false;
       } catch (_) {}
@@ -539,7 +481,7 @@ class LocalEngine implements Engine {
   @override
   Future<void> sendMedia(String address, String path, String mime,
       {String caption = '', int? durationMs, int? replyToId, int? at}) async {
-    if (!_carrier && !Platform.isIOS && !Platform.isWindows) {
+    if (!Platform.isWindows) {
       throw UnsupportedOnPlatform("Photos et vocaux non disponibles sur cette plateforme.");
     }
     if (Platform.isWindows && !BluetoothLink.instance.isPaired) {
@@ -567,7 +509,7 @@ class LocalEngine implements Engine {
     }
     if (!removing) _reacts.add(Reaction(id, true, emoji));
     await _save();
-    if (alsoBySms && _carrier && target != null) {
+    if (alsoBySms &&  && target != null) {
       final q = Wire.quoteFor(target);
       final wire = removing ? Wire.encodeUnreact(emoji, q) : Wire.encodeReaction(emoji, q);
       await _dispatch(target.address, wire, -id);
@@ -620,55 +562,25 @@ class LocalEngine implements Engine {
   @override
   Future<void> setOpenThread(String? key) async {}
   @override
-  Future<bool> isDefaultSmsApp() async => _carrier;
+  Future<bool> isDefaultSmsApp() async => ;
   @override
   Future<bool> requestDefaultSmsApp() async {
     await openDefaultAppSettings();
-    return _carrier;
+    return ;
   }
 
   @override
   Future<void> openDefaultAppSettings() async {
-    if (Platform.isIOS) {
+    if () {
       try {
-        await _ios.invokeMethod('openDefaultAppsSettings');
+        await .invokeMethod('openDefaultAppsSettings');
       } catch (_) {}
     }
   }
 
   @override
-  Future<List<ContactHit>> searchContacts(String q) async {
-    if (_contacts.isEmpty) await _loadContacts();
-    final low = q.toLowerCase();
-    final digits = q.replaceAll(RegExp(r'\D'), '');
-    final out = <ContactHit>[];
-    for (final c in _contacts) {
-      for (final n in c.$2) {
-        if (q.isEmpty || c.$1.toLowerCase().contains(low) || (digits.length > 2 && n.replaceAll(RegExp(r'\D'), '').contains(digits))) {
-          out.add(ContactHit(c.$1, n));
-        }
-      }
-    }
-    out.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-    return out.take(200).toList();
-  }
+  Future<List<ContactHit>> searchContacts(String q) async => [];
 
-  List<(String, List<String>)> _contacts = [];
-  final Map<String, String> _names = {};
-
-  Future<void> _loadContacts() async {
-    if (!Platform.isIOS) return;
-    try {
-      final l = (await _ios.invokeMethod<List>('allContacts')) ?? [];
-      _contacts = [for (final e in l) ((e as Map)['name'] as String, [for (final n in e['numbers'] as List) n as String])];
-      _names.clear();
-      for (final c in _contacts) {
-        for (final n in c.$2) {
-          _names[Wire.key(n)] = c.$1;
-        }
-      }
-    } catch (_) {}
-  }
   @override
   Future<void> importHistory() async {}
   @override

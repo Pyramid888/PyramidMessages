@@ -146,7 +146,6 @@ class AppState extends ChangeNotifier {
   bool get bigEmoji => prefs?.getBool('bigEmoji') ?? true;
   bool get otpChips => prefs?.getBool('otpChips') ?? true;
   bool get undoSend => prefs?.getBool('undoSend') ?? false;
-  bool get preferRcs => prefs?.getBool('preferRcs') ?? true;
 
   Future<void> setDouble(String k, double v) async {
     await prefs?.setDouble(k, v);
@@ -204,7 +203,7 @@ class AppState extends ChangeNotifier {
     await engine.init();
     _sub = engine.changes.listen((_) {
       _schedule();
-      if (Platform.isAndroid || Platform.isIOS) unawaited(_publishLatestIncoming());
+      if (Platform.isAndroid) unawaited(_publishLatestIncoming());
     });
     if (Platform.isWindows) {
       _linkSub = BluetoothLink.instance.events.listen((event) {
@@ -214,12 +213,11 @@ class AppState extends ChangeNotifier {
           ));
         }
       });
-    } else if ((Platform.isAndroid || Platform.isIOS) && windowsBluetoothLinkEnabled) {
+    } else if (Platform.isAndroid && windowsBluetoothLinkEnabled) {
       try {
         await BluetoothLink.instance.startPhone(onCommand: _handleWindowsCommand);
       } catch (_) {}
     }
-    engine.preferRcs = preferRcs;
     await engine.setPrefList('muted', muted.toList());
     await engine.setPrefList('blocked', blocked.toList());
     isDefault = await engine.isDefaultSmsApp();

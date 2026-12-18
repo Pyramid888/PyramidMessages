@@ -1,13 +1,3 @@
-definitions:
-  mobile_setup: &mobile_setup
-    name: Prepare Android and iOS
-    script: |
-      set -euo pipefail
-      flutter create --project-name messages --org com.pyramid --platforms=android,ios .
-      python3 tools/patch_android.py
-      flutter pub get
-      dart run flutter_launcher_icons
-
 workflows:
   android:
     name: PyramidMessages Android
@@ -16,64 +6,17 @@ workflows:
     environment:
       flutter: stable
     scripts:
-      - *mobile_setup
+      - name: Generate Android project
+        script: |
+          set -euo pipefail
+          flutter create --project-name messages --org com.pyramid --platforms=android .
+          python3 tools/patch_android.py
+          flutter pub get
+          dart run flutter_launcher_icons -f flutter_launcher_icons_android.yaml
       - name: Build release APK
         script: flutter build apk --release
     artifacts:
       - build/app/outputs/flutter-apk/*.apk
-
-  ios:
-    name: PyramidMessages iOS
-    instance_type: mac_mini_m2
-    max_build_duration: 60
-    environment:
-      flutter: stable
-      xcode: latest
-      cocoapods: default
-    scripts:
-      - *mobile_setup
-      - name: Build and package unsigned iOS application
-        script: |
-          set -euo pipefail
-          flutter build ios --release --no-codesign
-
-          # Keep the original .app archive for inspection.
-          ditto -c -k --sequesterRsrc --keepParent build/ios/iphoneos/Runner.app PyramidMessages-iOS-app.zip
-
-          # Create an IPA-shaped ZIP with the required Payload/Runner.app layout.
-          mkdir -p build/ios/ipa/Payload
-          cp -R build/ios/iphoneos/Runner.app build/ios/ipa/Payload/Runner.app
-          cd build/ios/ipa
-          ditto -c -k --sequesterRsrc Payload PyramidMessages-unsigned.ipa
-    artifacts:
-      - PyramidMessages-iOS-app.zip
-      - build/ios/ipa/PyramidMessages-unsigned.ipa
-
-  ios-carrier-test:
-    name: PyramidMessages iOS — carrier messaging test (signed)
-    instance_type: mac_mini_m2
-    max_build_duration: 60
-    environment:
-      flutter: stable
-      xcode: latest
-      cocoapods: default
-      ios_signing:
-        provisioning_profiles:
-          - PyramidMessagesCarrierProfile
-        certificates:
-          - PyramidMessagesAppleDevelopmentCertificate
-    scripts:
-      - *mobile_setup
-      - name: Apply Apple carrier-messaging provisioning profile
-        script: |
-          set -euo pipefail
-          xcode-project use-profiles
-      - name: Build signed development IPA
-        script: |
-          set -euo pipefail
-          flutter build ipa --release --export-method development
-    artifacts:
-      - build/ios/ipa/*.ipa
 
   windows:
     name: PyramidMessages Windows

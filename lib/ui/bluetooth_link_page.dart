@@ -123,9 +123,7 @@ class _BluetoothLinkPageState extends State<BluetoothLinkPage> {
         Text('Conditions', style: TextStyle(color: o.text, fontSize: 16, fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
         Text(
-          Platform.isAndroid
-              ? 'Le téléphone doit autoriser PyramidMessages à gérer les SMS et être défini comme application SMS par défaut. Les MMS utilisent la connexion mobile.'
-              : 'Sur iPhone, l’envoi direct dépend de l’autorisation Apple de messagerie par défaut. Sans cette autorisation, iOS peut demander une validation dans l’application Messages. Le RCS dépend également de cette autorisation.',
+          'Le téléphone Android doit autoriser PyramidMessages à gérer les SMS et être défini comme application SMS par défaut. Les MMS utilisent la connexion mobile.',
           style: TextStyle(color: o.sub, fontSize: 13, height: 1.4),
         ),
       ]),
@@ -141,7 +139,7 @@ class _BluetoothLinkPageState extends State<BluetoothLinkPage> {
             style: TextStyle(color: o.text, fontSize: 20, fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
         Text(
-          'Activez la liaison Windows dans PyramidMessages sur Android ou iPhone. Les deux appareils doivent être à proximité et le Bluetooth activé.',
+          'Activez la liaison Windows dans PyramidMessages sur Android. Les deux appareils doivent être à proximité et le Bluetooth activé.',
           style: TextStyle(color: o.sub, fontSize: 14, height: 1.4),
         ),
         const SizedBox(height: 16),
@@ -225,11 +223,11 @@ class _BluetoothLinkPageState extends State<BluetoothLinkPage> {
               _card(o, [Text(_error!, style: const TextStyle(color: Colors.red))]),
             if (Platform.isWindows)
               _windowsView(o)
-            else if (Platform.isAndroid || Platform.isIOS)
+            else if (Platform.isAndroid)
               _phoneView(o)
             else
               _card(o, [
-                Text('Cette fonction est disponible sur Android, iPhone et Windows.', style: TextStyle(color: o.text)),
+                Text('Cette fonction est disponible sur Android et Windows.', style: TextStyle(color: o.text)),
               ]),
             if (_busy)
               const Padding(

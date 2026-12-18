@@ -233,12 +233,9 @@ class _ChatPageState extends State<ChatPage> {
       if (!s.isGranted) return;
     }
     final dir = await getTemporaryDirectory();
-    final ios = eng.platform == 'ios'; // iOS n'encode pas l'AMR : AAC (MMS lisible sur iPhone et Android récents)
-    final path = '${dir.path}/voice-${DateTime.now().millisecondsSinceEpoch}.${ios ? 'm4a' : 'amr'}';
+    final path = '${dir.path}/voice-${DateTime.now().millisecondsSinceEpoch}.amr';
     await rec.start(
-        ios
-            ? const RecordConfig(encoder: AudioEncoder.aacLc, sampleRate: 22050, bitRate: 32000, numChannels: 1)
-            : const RecordConfig(encoder: AudioEncoder.amrNb, sampleRate: 8000, bitRate: 12200, numChannels: 1),
+        const RecordConfig(encoder: AudioEncoder.amrNb, sampleRate: 8000, bitRate: 12200, numChannels: 1),
         path: path);
     recStart = DateTime.now();
     recSecs = 0;
@@ -259,7 +256,7 @@ class _ChatPageState extends State<ChatPage> {
     if (!send || path == null || ms < 600) return;
     final reply = replyTo;
     setState(() => replyTo = null);
-    await _safe(() => eng.sendMedia(widget.address, path, eng.platform == 'ios' ? 'audio/mp4' : 'audio/amr', durationMs: ms, replyToId: reply?.id));
+    await _safe(() => eng.sendMedia(widget.address, path, 'audio/amr', durationMs: ms, replyToId: reply?.id));
     _toBottom();
   }
 
@@ -373,7 +370,6 @@ class _ChatPageState extends State<ChatPage> {
             Column(children: [
               _header(o),
               Expanded(child: _list(o)),
-              if (st.engine.platform == 'ios' && !st.engine.isFullSmsApp) _iosNote(o),
               if (replyTo != null) _replyBar(o),
               recording ? _recordBar(o) : _composer(o),
               if (customKb && kbOpen && !recording)
@@ -386,12 +382,6 @@ class _ChatPageState extends State<ChatPage> {
       ),
     );
   }
-
-  Widget _iosNote(OneUi o) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-        child: Text("iPhone : « Envoyer » ouvre la feuille d'envoi du système (validation manuelle). Pour l'envoi direct (UE, iOS 26+), choisissez PyramidMessages comme messagerie par défaut.",
-            textAlign: TextAlign.center, style: TextStyle(color: o.sub, fontSize: 12)),
-      );
 
   Widget _header(OneUi o) {
     final wd = wallpaperIsDark(st.wallpaperFor(widget.key_), o);

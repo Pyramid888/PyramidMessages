@@ -154,7 +154,7 @@ class MessagesSettingsPage extends StatelessWidget {
           SRow('Numéros bloqués et spam', onTap: () => _go(context, BlockedPage(state: state))),
           SRow('Messages favoris', onTap: () => _go(context, StarredPage(state: state))),
         ]),
-        if (Platform.isAndroid || Platform.isIOS || Platform.isWindows)
+        if (Platform.isAndroid || Platform.isWindows)
           SGroup([
             SRow(
               'Liaison avec Windows par Bluetooth',
@@ -173,15 +173,6 @@ class MessagesSettingsPage extends StatelessWidget {
                 subtitle: state.isDefault ? 'PyramidMessages est votre appli de messages.' : 'Touchez pour définir PyramidMessages par défaut.',
                 linkSubtitle: !state.isDefault,
                 onTap: state.isDefault ? null : () => state.becomeDefault()),
-          if (state.engine.platform == 'ios')
-            SRow(
-              'Messagerie opérateur par défaut (SMS, MMS, RCS)',
-              subtitle: state.isDefault
-                  ? 'PyramidMessages est configurée pour les messages de votre opérateur.'
-                  : 'Ouvrez Apps par défaut dans Réglages, puis choisissez PyramidMessages dans Messagerie.',
-              linkSubtitle: true,
-              onTap: () => state.engine.openDefaultAppSettings(),
-            ),
         ]),
         SGroup([
           SRow('À propos de PyramidMessages', subtitle: 'Version 1.0.0',
@@ -205,26 +196,12 @@ class ChatSettingsPage extends StatelessWidget {
     return AnimatedBuilder(
       animation: state,
       builder: (c, _) => SPage('Réglages du chat', [
-        if (e.platform == 'ios')
-          SGroup([
-            SRow('Fonctions de chat (RCS)',
-                subtitle: e.rcsAvailable
-                    ? "Envoie en RCS quand le destinataire le permet, sinon en SMS (iPhone UE, iOS 26+, messagerie par défaut)."
-                    : "Disponible uniquement si PyramidMessages est votre messagerie par défaut (UE, iOS 26+).",
-                toggle: state.preferRcs && e.rcsAvailable,
-                enabled: e.rcsAvailable,
-                onToggle: (v) {
-                  state.setBool('preferRcs', v);
-                  e.preferRcs = v;
-                }),
-          ])
-        else
-          SGroup([
-            SRow('Fonctions de chat (RCS)',
-                subtitle: "Indisponible : Android réserve le RCS à Google Messages. Les messages partent en SMS/MMS. "
-                    "Le menu ⋮ d'une conversation propose « Envoyer via Google Messages » pour le RCS.",
-                toggle: false, enabled: false),
-          ]),
+        SGroup([
+          SRow('Fonctions de chat (RCS)',
+              subtitle: "Indisponible : Android réserve le RCS à Google Messages. Les messages partent en SMS/MMS. "
+                  "Le menu ⋮ d'une conversation propose « Envoyer via Google Messages » pour le RCS.",
+              toggle: false, enabled: false),
+        ]),
         SGroup([
           SRow("Si un chat n'est pas remis", subtitle: 'Renvoyer en SMS ou MMS', linkSubtitle: true),
           SRow('Réactions envoyées par SMS',

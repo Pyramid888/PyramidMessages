@@ -49,38 +49,6 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
-  ios:
-    name: iOS application
-    runs-on: macos-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Install Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-      - name: Generate iOS project
-        run: flutter create --project-name messages --org com.pyramid --platforms=ios .
-      - name: Validate platform patcher
-        run: python3 -m py_compile tools/patch_android.py
-      - name: Configure native iOS
-        run: python3 tools/patch_android.py
-      - name: Resolve packages
-        run: flutter pub get
-      - name: Generate launcher icons
-        run: dart run flutter_launcher_icons -f flutter_launcher_icons_ios.yaml
-      - name: Build unsigned iOS application
-        run: flutter build ios --release --no-codesign
-      - name: Archive application
-        run: ditto -c -k --sequesterRsrc --keepParent build/ios/iphoneos/Runner.app PyramidMessages-iOS-app.zip
-      - name: Upload iOS application
-        uses: actions/upload-artifact@v4
-        with:
-          name: PyramidMessages-iOS
-          path: PyramidMessages-iOS-app.zip
-          if-no-files-found: error
-
   windows:
     name: Windows application
     runs-on: windows-latest
