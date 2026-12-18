@@ -209,7 +209,7 @@ def patch_ios():
                 if line == "#if canImport(TelephonyMessagingKit)" and index + 2 < len(lines):
                     block = lines[index:index + 3]
                     if block[1] == "import TelephonyMessagingKit" and block[2] == "#endif":
-                        imports.append("\\n".join(block))
+                        imports.append("\n".join(block))
                         index += 3
                         continue
                 if line.startswith("import "):
@@ -219,8 +219,8 @@ def patch_ios():
                     body.append(line)
                 index += 1
             source = re.sub(
-                r"(?m)^(import .*\\n)+",
-                lambda match: match.group(0) + "".join(x + "\\n" for x in imports),
+                r"(?m)^(import .*\n)+",
+                lambda match: match.group(0) + "".join(x + "\n" for x in imports),
                 source,
                 count=1,
             )
@@ -230,8 +230,8 @@ def patch_ios():
             # native channel must be registered with the implicit engine.
             if "FlutterImplicitEngineDelegate" not in source:
                 source, count = re.subn(
-                    r"(class\\s+AppDelegate\\s*:\\s*FlutterAppDelegate)(\\s*\\{)",
-                    r"\\1, FlutterImplicitEngineDelegate\\2",
+                    r"(class\s+AppDelegate\s*:\s*FlutterAppDelegate)(\s*\{)",
+                    r"\1, FlutterImplicitEngineDelegate\2",
                     source,
                     count=1,
                 )
@@ -254,8 +254,8 @@ def patch_ios():
                     raise SystemExit("AppDelegate.swift has an unterminated implicit-engine callback.")
                 if "IosTelephonyMessaging.shared.register" not in source[method_open:method_close]:
                     registration = (
-                        "\\n    IosTelephonyMessaging.shared.register("
-                        "messenger: engineBridge.applicationRegistrar.messenger())\\n"
+                        "\n    IosTelephonyMessaging.shared.register("
+                        "messenger: engineBridge.applicationRegistrar.messenger())\n"
                     )
                     source = source[:method_close - 1] + registration + source[method_close - 1:]
             else:
@@ -269,12 +269,12 @@ def patch_ios():
                 if closing < 0:
                     raise SystemExit("AppDelegate.swift has no closing class brace.")
                 method = (
-                    "\\n\\n  func didInitializeImplicitFlutterEngine("
+                    "\n\n  func didInitializeImplicitFlutterEngine("
                     "_ engineBridge: FlutterImplicitEngineBridge) {"
-                    "\\n    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)"
-                    "\\n    IosTelephonyMessaging.shared.register("
+                    "\n    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)"
+                    "\n    IosTelephonyMessaging.shared.register("
                     "messenger: engineBridge.applicationRegistrar.messenger())"
-                    "\\n  }\\n"
+                    "\n  }\n"
                 )
                 source = source[:closing] + method + source[closing:]
 
@@ -283,17 +283,17 @@ def patch_ios():
                 if closing < 0:
                     raise SystemExit("AppDelegate.swift has no closing class brace.")
                 url_handler = (
-                    "\\n\\n  override func application(_ app: UIApplication, open url: URL, "
+                    "\n\n  override func application(_ app: UIApplication, open url: URL, "
                     "options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {"
-                    "\\n    if url.scheme?.lowercased() == \\"im\\" {"
-                    "\\n      IosTelephonyMessaging.shared.handleMessagingURL(url)"
-                    "\\n      return true"
-                    "\\n    }"
-                    "\\n    return super.application(app, open: url, options: options)"
-                    "\\n  }\\n"
+                    "\n    if url.scheme?.lowercased() == \"im\" {"
+                    "\n      IosTelephonyMessaging.shared.handleMessagingURL(url)"
+                    "\n      return true"
+                    "\n    }"
+                    "\n    return super.application(app, open: url, options: options)"
+                    "\n  }\n"
                 )
                 source = source[:closing] + url_handler + source[closing:]
-            source += "\\n\\n" + "\\n".join(body).strip() + "\\n"
+            source += "\n\n" + "\n".join(body).strip() + "\n"
             app_delegate.write_text(source, encoding="utf-8")
 
 
