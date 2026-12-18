@@ -49,6 +49,32 @@ workflows:
       - PyramidMessages-iOS-app.zip
       - build/ios/ipa/PyramidMessages-unsigned.ipa
 
+  ios-carrier-test:
+    name: PyramidMessages iOS — carrier messaging test (signed)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        provisioning_profiles:
+          - PyramidMessagesCarrierProfile
+        certificates:
+          - PyramidMessagesAppleDevelopmentCertificate
+    scripts:
+      - *mobile_setup
+      - name: Apply Apple carrier-messaging provisioning profile
+        script: |
+          set -euo pipefail
+          xcode-project use-profiles
+      - name: Build signed development IPA
+        script: |
+          set -euo pipefail
+          flutter build ipa --release --export-method development
+    artifacts:
+      - build/ios/ipa/*.ipa
+
   windows:
     name: PyramidMessages Windows
     instance_type: windows_x2
