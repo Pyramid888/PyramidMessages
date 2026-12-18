@@ -168,8 +168,8 @@ final class IosTelephonyMessaging: NSObject, MFMessageComposeViewControllerDeleg
             // RCS texte si demandé ; si le destinataire ne l'accepte pas, on retombe sur le SMS.
             if preferRcs, session.rcsService.isViable(for: sid), let handle = RCSHandle.phoneNumber(address) {
                 do {
-                    try await session.rcsService.sendMessage(RCSMessage.Text(body), to: handle, using: sid,
-                                                             messageID: RCSMessageID(rawValue: rawMessageID(id)))
+                    try await session.rcsService.sendMessage(RCSMessage.Text(body: body), to: handle, using: sid,
+                                                             messageID: RCSMessageID(rawValue: id))
                     return true
                 } catch { /* repli SMS */ }
             }
@@ -232,13 +232,15 @@ final class IosTelephonyMessaging: NSObject, MFMessageComposeViewControllerDeleg
                     self.store(address: m.handle.phoneNumber, body: m.content.body, kind: "sms")
                 }
             }
-            Task {
-                guard let stream = try? session.rcsService.incomingMessageNotifications else { return }
-                for await n in stream {
-                    if case .text(let t) = n.message.content {
-                        self.store(address: self.number(n.message.handle), body: t.body, kind: "rcs")
+            if #available(iOS 26.1, *) {
+                Task {
+                    guard let stream = try? session.rcsService.incomingMessageNotifications else { return }
+                    for await n in stream {
+                        if case .text(let t) = n.message.content {
+                            self.store(address: self.number(n.message.handle), body: t.body, kind: "rcs")
+                        }
+                        // File transfers and group events are handled separately.
                     }
-                    // Fichiers, localisation, indicateurs de saisie : ignorés.
                 }
             }
             Task {

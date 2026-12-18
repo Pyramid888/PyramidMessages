@@ -174,10 +174,14 @@ class MessagesSettingsPage extends StatelessWidget {
                 linkSubtitle: !state.isDefault,
                 onTap: state.isDefault ? null : () => state.becomeDefault()),
           if (state.engine.platform == 'ios')
-            SRow('Messagerie par défaut (liens im:)',
-                subtitle: 'Choisir l’application qui ouvre les liens de messagerie compatibles.',
-                linkSubtitle: true,
-                onTap: () => state.engine.openDefaultAppSettings()),
+            SRow(
+              'Messagerie opérateur par défaut (SMS, MMS, RCS)',
+              subtitle: state.isDefault
+                  ? 'PyramidMessages est configurée pour les messages de votre opérateur.'
+                  : 'Ouvrez Apps par défaut dans Réglages, puis choisissez PyramidMessages dans Messagerie.',
+              linkSubtitle: true,
+              onTap: () => state.engine.openDefaultAppSettings(),
+            ),
         ]),
         SGroup([
           SRow('À propos de PyramidMessages', subtitle: 'Version 1.0.0',
