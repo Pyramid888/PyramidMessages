@@ -14,21 +14,18 @@ import 'wire.dart';
 /// Contrat entre l'interface Flutter et le moteur SMS/MMS de la plateforme.
 abstract class Engine {
   static Engine create() => Platform.isAndroid ? AndroidEngine() : LocalEngine();
-
-  /// Émet à chaque modification de la base (message reçu, statut changé…).
   Stream<void> get changes;
 
   /// Adresses à ouvrir (clic sur une notification, lien sms:).
   Stream<String> get openAddress;
 
-  /// Vrai si l'appli peut recevoir des SMS / envoyer sans confirmation
-  /// (Android, ou  en UE où l'appli est la messagerie par défaut).
+  /// Vrai si l'application peut recevoir des SMS et envoyer sans confirmation (Android).
   bool get isFullSmsApp;
 
   /// Les MMS / messages vocaux / photos sont-ils envoyables ?
   bool get canSendMedia;
 
-  /// « ios », « android » ou « other » (pour les textes d'aide).
+  /// « android » ou « other » (pour les textes d'aide).
   String get platform;
 
   Future<void> init();
@@ -61,15 +58,12 @@ abstract class Engine {
   /// Android : ouvre Google Messages pré-rempli (la seule appli qui sait envoyer en RCS).
   Future<bool> openInGoogleMessages(String address, String body, {String? path, String? mime});
 
-  ///  UE : ouvre Réglages ▸ Apps par défaut. Android : demande le rôle SMS.
+  /// Android : demande le rôle SMS par défaut.
   Future<void> openDefaultAppSettings();
 
   /// Appelé au retour au premier plan.
   Future<void> onResume();
 
-  /// RCS utilisable depuis l'appli ? ( UE avec la messagerie par défaut.)
-  bool get ;
-  bool  = true;
 }
 
 class UnsupportedOnPlatform implements Exception {
@@ -94,10 +88,6 @@ class AndroidEngine implements Engine {
   bool get canSendMedia => true;
   @override
   String get platform => 'android';
-  @override
-  bool get  => false;
-  @override
-  bool  = true;
 
   @override
   Stream<void> get changes => _changes ??= _ev.receiveBroadcastStream().map((_) {});
@@ -184,26 +174,20 @@ class AndroidEngine implements Engine {
 }
 
 class LocalEngine implements Engine {
-  static const  = MethodChannel('fr.lastapps.bulle/ios');
   final _changes = StreamController<void>.broadcast();
   final _open = StreamController<String>.broadcast();
   final List<Msg> _msgs = [];
   final List<Reaction> _reacts = [];
   int _nextId = 1;
   SharedPreferences? _p;
-  bool  = false;
   Timer? _timer;
 
   @override
-  bool  = true;
+  bool get isFullSmsApp => false;
   @override
-  bool get isFullSmsApp => ;
+  bool get canSendMedia => Platform.isWindows;
   @override
-  bool get canSendMedia =>  || Platform.isWindows;
-  @override
-  String get platform =>  ? 'ios' : 'other';
-  @override
-  bool get  => ;
+  String get platform => 'other';
   @override
   Stream<void> get changes => _changes.stream;
   @override
@@ -224,16 +208,6 @@ class LocalEngine implements Engine {
       for (final e in jsonDecode(r) as List) {
         _reacts.add(Reaction((e['m'] as num).toInt(), e['f'] as bool, e['e'] as String));
       }
-    }
-    if () {
-      .setMethodCallHandler((c) async {
-        if (c.method == 'inboxChanged') {
-          await _drain();
-        } else if (c.method == 'openMessagingURL' && c.arguments is String) {
-          final address = (c.arguments as String).trim();
-          if (address.isNotEmpty) _open.add(address);
-        }
-      });
     }
     await onResume();
     _timer = Timer.periodic(const Duration(seconds: 20), (_) => flushQueue());
@@ -263,7 +237,7 @@ class LocalEngine implements Engine {
       if (cur == null || m.id > cur.id) byKey[m.threadKey] = m;
       if (!m.outgoing && !m.read) unread[m.threadKey] = (unread[m.threadKey] ?? 0) + 1;
     }
-    return byKey.values.map((m) => Conversation(m, _names[m.threadKey], unread[m.threadKey] ?? 0)).toList()
+    return byKey.values.map((m) => Conversation(m, null, unread[m.threadKey] ?? 0)).toList()
       ..sort((a, b) => b.last.timestamp.compareTo(a.last.timestamp));
   }
 
@@ -286,22 +260,6 @@ class LocalEngine implements Engine {
       } catch (_) {
         return false;
       }
-    }
-    if () {
-      try {
-        return (await .invokeMethod<bool>('send',
-                {'address': address, 'body': wire, 'id': 'bulle-$id', '': })) ??
-            false;
-      } catch (_) {
-        return false;
-      }
-    }
-    if () {
-      try {
-        final r = await .invokeMethod<String>('compose', {'address': address, 'body': wire});
-        if (r == 'sent') return true;
-        if (r == 'cancelled') return false;
-      } catch (_) {}
     }
     final uri = Uri(scheme: 'sms', path: address, queryParameters: {'body': wire});
     return launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -434,19 +392,7 @@ class LocalEngine implements Engine {
           await _save();
           return;
         }
-        if (!) {
-          // Sans droit Apple : feuille Messages du système avec la pièce jointe (l'utilisateur touche Envoyer).
-          final r = await .invokeMethod<String>('compose',
-              {'address': m.address, 'body': m.body, 'path': m.mediaPath, 'mime': m.mediaMime ?? 'image/jpeg'});
-          _set(id, r == 'sent' ? St.sent : St.failed);
-          await _save();
-          return;
-        }
-        okm = (await .invokeMethod<bool>('sendMedia', {
-              'address': m.address, 'path': m.mediaPath, 'mime': m.mediaMime ?? 'image/jpeg',
-              'body': m.body, 'id': 'bulle-$id', '': 
-            })) ??
-            false;
+        okm = false;
       } catch (_) {}
       _set(id, okm ? St.sent : St.failed);
       await _save();
@@ -500,7 +446,6 @@ class LocalEngine implements Engine {
 
   @override
   Future<void> react(int id, String emoji, {bool alsoBySms = true}) async {
-    final target = _msgs.where((m) => m.id == id).firstOrNull;
     final i = _reacts.indexWhere((r) => r.messageId == id && r.fromMe);
     var removing = false;
     if (i >= 0) {
@@ -509,11 +454,6 @@ class LocalEngine implements Engine {
     }
     if (!removing) _reacts.add(Reaction(id, true, emoji));
     await _save();
-    if (alsoBySms &&  && target != null) {
-      final q = Wire.quoteFor(target);
-      final wire = removing ? Wire.encodeUnreact(emoji, q) : Wire.encodeReaction(emoji, q);
-      await _dispatch(target.address, wire, -id);
-    }
   }
 
   @override
@@ -562,21 +502,12 @@ class LocalEngine implements Engine {
   @override
   Future<void> setOpenThread(String? key) async {}
   @override
-  Future<bool> isDefaultSmsApp() async => ;
+  Future<bool> isDefaultSmsApp() async => false;
   @override
-  Future<bool> requestDefaultSmsApp() async {
-    await openDefaultAppSettings();
-    return ;
-  }
+  Future<bool> requestDefaultSmsApp() async => false;
 
   @override
-  Future<void> openDefaultAppSettings() async {
-    if () {
-      try {
-        await .invokeMethod('openDefaultAppsSettings');
-      } catch (_) {}
-    }
-  }
+  Future<void> openDefaultAppSettings() async {}
 
   @override
   Future<List<ContactHit>> searchContacts(String q) async => [];
