@@ -502,7 +502,7 @@ class LocalEngine implements Engine {
         }
         okm = (await _ios.invokeMethod<bool>('sendMedia', {
               'address': m.address, 'path': m.mediaPath, 'mime': m.mediaMime ?? 'image/jpeg',
-              'body': m.body, 'id': 'bulle-$id'
+              'body': m.body, 'id': 'bulle-$id', 'preferRcs': preferRcs
             })) ??
             false;
       } catch (_) {}

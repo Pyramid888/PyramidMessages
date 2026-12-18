@@ -4,7 +4,7 @@ import MessageUI
 import Contacts
 import UserNotifications
 import UniformTypeIdentifiers
-#if false
+#if canImport(TelephonyMessagingKit)
 import TelephonyMessagingKit
 #endif
 
@@ -35,7 +35,7 @@ final class IosTelephonyMessaging: NSObject, MFMessageComposeViewControllerDeleg
             result(drain())
         case "openDefaultAppsSettings":
             DispatchQueue.main.async {
-                if #available(iOS 18.2, *) {
+                if #available(iOS 18.3, *) {
                     if let url = URL(string: UIApplication.openDefaultApplicationsSettingsURLString) {
                         UIApplication.shared.open(url)
                     }
@@ -51,10 +51,17 @@ final class IosTelephonyMessaging: NSObject, MFMessageComposeViewControllerDeleg
                 var out: [[String: Any]] = []
                 let keys: [CNKeyDescriptor] = [CNContactGivenNameKey as CNKeyDescriptor, CNContactFamilyNameKey as CNKeyDescriptor,
                                                CNContactPhoneNumbersKey as CNKeyDescriptor]
-                try? store.enumerateContacts(with: CNContactFetchRequest(keysToFetch: keys)) { c, _ in
-                    let name = "\(c.givenName) \(c.familyName)".trimmingCharacters(in: .whitespaces)
-                    let nums = c.phoneNumbers.map { $0.value.stringValue }
-                    if !name.isEmpty && !nums.isEmpty { out.append(["name": name, "numbers": nums]) }
+                do {
+                    try store.enumerateContacts(
+                        with: CNContactFetchRequest(keysToFetch: keys),
+                        usingBlock: { c, _ in
+                            let name = "\(c.givenName) \(c.familyName)".trimmingCharacters(in: .whitespacesAndNewlines)
+                            let nums = c.phoneNumbers.map { $0.value.stringValue }
+                            if !name.isEmpty && !nums.isEmpty { out.append(["name": name, "numbers": nums]) }
+                        }
+                    )
+                } catch {
+                    out = []
                 }
                 DispatchQueue.main.async { result(out) }
             }
@@ -131,16 +138,29 @@ final class IosTelephonyMessaging: NSObject, MFMessageComposeViewControllerDeleg
     }
 
     private func isConfigured() -> Bool {
-        #if false
+        #if canImport(TelephonyMessagingKit)
         if #available(iOS 26.0, *) { return TelephonyMessagingSession.shared.isConfiguredForCarrierMessaging }
         #endif
         return false
     }
 
+    // TelephonyMessagingKit uses UInt32 message identifiers. The Flutter side
+    // sends "bulle-<local id>", so retain that numeric suffix.
+    private func rawMessageID(_ identifier: String) -> UInt32 {
+        let trailingDigits = identifier.reversed().prefix(while: { $0.isNumber }).reversed()
+        if let value = UInt32(String(trailingDigits)), value != 0 { return value }
+
+        var hash: UInt32 = 2_166_136_261
+        for byte in identifier.utf8 {
+            hash = (hash ^ UInt32(byte)) &* 16_777_619
+        }
+        return hash == 0 ? 1 : hash
+    }
+
     // MARK: - Envoi
 
     private func sendText(address: String, body: String, id: String, preferRcs: Bool) async -> Bool {
-        #if false
+        #if canImport(TelephonyMessagingKit)
         if #available(iOS 26.0, *) {
             let session = TelephonyMessagingSession.shared
             guard session.isConfiguredForCarrierMessaging, let sid = firstServiceID() else { return false }
@@ -149,14 +169,14 @@ final class IosTelephonyMessaging: NSObject, MFMessageComposeViewControllerDeleg
             if preferRcs, session.rcsService.isViable(for: sid), let handle = RCSHandle.phoneNumber(address) {
                 do {
                     try await session.rcsService.sendMessage(RCSMessage.Text(body), to: handle, using: sid,
-                                                             messageID: RCSMessageID(rawValue: id))
+                                                             messageID: RCSMessageID(rawValue: rawMessageID(id)))
                     return true
                 } catch { /* repli SMS */ }
             }
 
             guard session.smsService.isViable(for: sid) else { return false }
             let message = SMSMessage(cellularServiceID: sid, handle: SMSHandle(phoneNumber: address),
-                                     messageID: SMSMessageID(rawValue: id), content: SMSContent(body: body))
+                                     messageID: SMSMessageID(rawValue: rawMessageID(id)), content: SMSContent(body: body))
             do { try await session.smsService.sendMessage(message); return true } catch { return false }
         }
         #endif
@@ -164,7 +184,7 @@ final class IosTelephonyMessaging: NSObject, MFMessageComposeViewControllerDeleg
     }
 
     private func sendMMS(address: String, body: String, path: String, mime: String, id: String) async -> Bool {
-        #if false
+        #if canImport(TelephonyMessagingKit)
         if #available(iOS 26.0, *) {
             let session = TelephonyMessagingSession.shared
             guard session.isConfiguredForCarrierMessaging, let sid = firstServiceID(),
@@ -180,14 +200,14 @@ final class IosTelephonyMessaging: NSObject, MFMessageComposeViewControllerDeleg
                                         contentID: UUID().uuidString, disposition: .attachment,
                                         fileName: (path as NSString).lastPathComponent))
             let content = MMSContent(parts: parts, recipients: [MMSHandle(phoneNumber: address)], subject: "")
-            let message = MMSMessage(cellularServiceID: sid, messageID: MMSMessageID(rawValue: id), content: content)
-            do { try await session.mmsService.sendMessage(message: message); return true } catch { return false }
+            let message = MMSMessage(cellularServiceID: sid, messageID: MMSMessageID(rawValue: rawMessageID(id)), content: content)
+            do { try await session.mmsService.sendMessage(message); return true } catch { return false }
         }
         #endif
         return false
     }
 
-    #if false
+    #if canImport(TelephonyMessagingKit)
     @available(iOS 26.0, *)
     private func firstServiceID() -> CellularServiceID? {
         guard let list = try? TelephonyMessagingSession.shared.cellularServices, let first = list.first else { return nil }
@@ -198,7 +218,7 @@ final class IosTelephonyMessaging: NSObject, MFMessageComposeViewControllerDeleg
     // MARK: - Réception (SMS, MMS, RCS texte)
 
     private func startListening() {
-        #if false
+        #if canImport(TelephonyMessagingKit)
         guard !started else { return }
         if #available(iOS 26.0, *) {
             let session = TelephonyMessagingSession.shared
