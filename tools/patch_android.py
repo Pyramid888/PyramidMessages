@@ -209,7 +209,7 @@ def patch_ios():
                 if line == "#if canImport(TelephonyMessagingKit)" and index + 2 < len(lines):
                     block = lines[index:index + 3]
                     if block[1] == "import TelephonyMessagingKit" and block[2] == "#endif":
-                        imports.append("\n".join(block))
+                        imports.append("\\n".join(block))
                         index += 3
                         continue
                 if line.startswith("import "):
@@ -219,65 +219,81 @@ def patch_ios():
                     body.append(line)
                 index += 1
             source = re.sub(
-                r"(?m)^(import .*\n)+",
-                lambda match: match.group(0) + "".join(x + "\n" for x in imports),
+                r"(?m)^(import .*\\n)+",
+                lambda match: match.group(0) + "".join(x + "\\n" for x in imports),
                 source,
                 count=1,
             )
-            register = "GeneratedPluginRegistrant.register(with: self)"
-            registration = (
-                "\n    if let controller = window?.rootViewController as? FlutterViewController {"
-                "\n      IosTelephonyMessaging.shared.register(messenger: controller.binaryMessenger)"
-                "\n    }"
-            )
-            if register in source:
-                source = source.replace(register, register + registration, 1)
-            else:
-                # Flutter templates have changed over time. Some no longer emit an
-                # explicit GeneratedPluginRegistrant call in AppDelegate.swift.
-                # Attach to the standard launch callback instead of aborting setup.
-                launch = re.search(
-                    r"(?s)(override\s+func\s+application\s*\([\s\S]*?"
-                    r"didFinishLaunchingWithOptions[\s\S]*?\)\s*->\s*Bool\s*\{)",
+
+            # Flutter 3.41+ initializes its engine through UIScene. The
+            # application window is nil during didFinishLaunching, so the
+            # native channel must be registered with the implicit engine.
+            if "FlutterImplicitEngineDelegate" not in source:
+                source, count = re.subn(
+                    r"(class\\s+AppDelegate\\s*:\\s*FlutterAppDelegate)(\\s*\\{)",
+                    r"\\1, FlutterImplicitEngineDelegate\\2",
                     source,
+                    count=1,
                 )
-                if launch is not None:
-                    source = source[:launch.end()] + registration + source[launch.end():]
-                elif "class AppDelegate: FlutterAppDelegate" in source:
-                    method = (
-                        "\n\n  override func application("
-                        "_ application: UIApplication, "
-                        "didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?"
-                        ") -> Bool {"
-                        "\n    let result = super.application(application, didFinishLaunchingWithOptions: launchOptions)"
-                        + registration
-                        + "\n    return result"
-                        "\n  }\n"
+                if count == 0:
+                    raise SystemExit("Unsupported AppDelegate.swift template: FlutterImplicitEngineDelegate cannot be added.")
+
+            method_name = "func didInitializeImplicitFlutterEngine"
+            if method_name in source:
+                method_start = source.index(method_name)
+                method_open = source.index("{", method_start)
+                depth = 1
+                method_close = method_open + 1
+                while method_close < len(source) and depth:
+                    if source[method_close] == "{":
+                        depth += 1
+                    elif source[method_close] == "}":
+                        depth -= 1
+                    method_close += 1
+                if depth != 0:
+                    raise SystemExit("AppDelegate.swift has an unterminated implicit-engine callback.")
+                if "IosTelephonyMessaging.shared.register" not in source[method_open:method_close]:
+                    registration = (
+                        "\\n    IosTelephonyMessaging.shared.register("
+                        "messenger: engineBridge.applicationRegistrar.messenger())\\n"
                     )
-                    closing = source.rfind("}")
-                    if closing < 0:
-                        raise SystemExit("AppDelegate.swift has no closing class brace.")
-                    source = source[:closing] + method + source[closing:]
-                else:
-                    raise SystemExit(
-                        "Unsupported AppDelegate.swift template: cannot find FlutterAppDelegate launch callback."
-                    )
+                    source = source[:method_close - 1] + registration + source[method_close - 1:]
+            else:
+                # The implicit engine callback is the supported registration
+                # point for Flutter's modern UIScene embedding.
+                source = source.replace(
+                    "GeneratedPluginRegistrant.register(with: self)",
+                    "",
+                )
+                closing = source.rfind("}")
+                if closing < 0:
+                    raise SystemExit("AppDelegate.swift has no closing class brace.")
+                method = (
+                    "\\n\\n  func didInitializeImplicitFlutterEngine("
+                    "_ engineBridge: FlutterImplicitEngineBridge) {"
+                    "\\n    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)"
+                    "\\n    IosTelephonyMessaging.shared.register("
+                    "messenger: engineBridge.applicationRegistrar.messenger())"
+                    "\\n  }\\n"
+                )
+                source = source[:closing] + method + source[closing:]
+
             if "handleMessagingURL" not in source:
                 closing = source.rfind("}")
                 if closing < 0:
                     raise SystemExit("AppDelegate.swift has no closing class brace.")
                 url_handler = (
-                    "\n\n  override func application(_ app: UIApplication, open url: URL, "
+                    "\\n\\n  override func application(_ app: UIApplication, open url: URL, "
                     "options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {"
-                    "\n    if url.scheme?.lowercased() == \"im\" {"
-                    "\n      IosTelephonyMessaging.shared.handleMessagingURL(url)"
-                    "\n      return true"
-                    "\n    }"
-                    "\n    return super.application(app, open: url, options: options)"
-                    "\n  }\n"
+                    "\\n    if url.scheme?.lowercased() == \\"im\\" {"
+                    "\\n      IosTelephonyMessaging.shared.handleMessagingURL(url)"
+                    "\\n      return true"
+                    "\\n    }"
+                    "\\n    return super.application(app, open: url, options: options)"
+                    "\\n  }\\n"
                 )
                 source = source[:closing] + url_handler + source[closing:]
-            source += "\n\n" + "\n".join(body).strip() + "\n"
+            source += "\\n\\n" + "\\n".join(body).strip() + "\\n"
             app_delegate.write_text(source, encoding="utf-8")
 
 
