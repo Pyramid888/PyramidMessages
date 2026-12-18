@@ -233,7 +233,12 @@ class LocalEngine implements Engine {
     }
     if (Platform.isIOS) {
       _ios.setMethodCallHandler((c) async {
-        if (c.method == 'inboxChanged') await _drain();
+        if (c.method == 'inboxChanged') {
+          await _drain();
+        } else if (c.method == 'openMessagingURL' && c.arguments is String) {
+          final address = (c.arguments as String).trim();
+          if (address.isNotEmpty) _open.add(address);
+        }
       });
     }
     await onResume();

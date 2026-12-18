@@ -32,10 +32,14 @@ jobs:
           cache: true
       - name: Generate Android project
         run: flutter create --project-name bulle --org fr.lastapps --platforms=android .
+      - name: Validate platform patcher
+        run: python3 -m py_compile tools/patch_android.py
       - name: Configure native Android
         run: python3 tools/patch_android.py
       - name: Resolve packages
         run: flutter pub get
+      - name: Generate launcher icons
+        run: dart run flutter_launcher_icons
       - name: Build APK
         run: flutter build apk --release
       - name: Upload APK
@@ -57,11 +61,15 @@ jobs:
           channel: stable
           cache: true
       - name: Generate iOS project
-        run: flutter create --project-name bulle --org fr.lastapps --platforms=ios .
+        run: flutter create --project-name messages --org com.pyramid --platforms=ios .
+      - name: Validate platform patcher
+        run: python3 -m py_compile tools/patch_android.py
       - name: Configure native iOS
         run: python3 tools/patch_android.py
       - name: Resolve packages
         run: flutter pub get
+      - name: Generate launcher icons
+        run: dart run flutter_launcher_icons
       - name: Build unsigned iOS application
         run: flutter build ios --release --no-codesign
       - name: Archive application
@@ -87,6 +95,9 @@ jobs:
       - name: Generate Windows project
         shell: pwsh
         run: flutter create --project-name bulle --org fr.lastapps --platforms=windows .
+      - name: Validate platform patcher
+        shell: pwsh
+        run: python -m py_compile tools/patch_android.py
       - name: Configure native Windows
         shell: pwsh
         run: python tools/patch_android.py
