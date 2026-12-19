@@ -233,7 +233,7 @@ class _BluetoothLinkPageState extends State<BluetoothLinkPage> {
           backgroundColor: o.bg,
           foregroundColor: o.text,
           elevation: 0,
-          title: const Text('Liaison avec Windows'),
+          title: Text(Platform.isWindows ? 'Liaison Bluetooth MAP' : 'Liaison avec Windows'),
         ),
         body: ListView(
           padding: const EdgeInsets.only(top: 12, bottom: 40),
