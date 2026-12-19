@@ -141,14 +141,15 @@ public sealed class MapObexClient : IAsyncDisposable
         }
 
         var bMessage = CreateBMessage(recipient.Trim(), body);
-        var firstHeaders = new List<byte[]>
+        var firstHeaders = new List<byte[]>();
+        if (connectionId.HasValue)
         {
-            ObexBytes.Name("outbox"),
-            ObexBytes.Type("x-bt/message"),
-            ObexBytes.Length((uint)bMessage.Length),
-            ObexBytes.ApplicationParameters([0x14, 0x01, 0x01, 0x0B, 0x01, 0x00, 0x0C, 0x01, 0x01]),
-            ConnectionHeader()
-        };
+            firstHeaders.Add(ConnectionHeader());
+        }
+        firstHeaders.Add(ObexBytes.Name("outbox"));
+        firstHeaders.Add(ObexBytes.Type("x-bt/message"));
+        firstHeaders.Add(ObexBytes.Length((uint)bMessage.Length));
+        firstHeaders.Add(ObexBytes.ApplicationParameters([0x14, 0x01, 0x01, 0x0B, 0x01, 0x00, 0x0C, 0x01, 0x01]));
 
         var response = await ExchangeAsync(ObexPut, firstHeaders, cancellationToken);
         if (response.Code != ResponseContinue && response.Code != ResponseSuccess)
