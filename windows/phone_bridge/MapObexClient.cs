@@ -146,7 +146,7 @@ public sealed class MapObexClient : IAsyncDisposable
             ObexBytes.Name("outbox"),
             ObexBytes.Type("x-bt/message"),
             ObexBytes.Length((uint)bMessage.Length),
-            ObexBytes.ApplicationParameters([0x0B, 0x01, 0x00, 0x0C, 0x01, 0x01]),
+            ObexBytes.ApplicationParameters([0x14, 0x01, 0x01, 0x0B, 0x01, 0x00, 0x0C, 0x01, 0x01]),
             ConnectionHeader()
         };
 
@@ -463,7 +463,7 @@ public sealed class MapObexClient : IAsyncDisposable
         var normalizedBody = content.Replace("\r\n", "\n").Replace("\n", "\r\n");
         var vcard = "BEGIN:VCARD\r\nVERSION:2.1\r\nN:Recipient\r\nTEL:" + EscapeVCard(recipient)
             + "\r\nEND:VCARD\r\n";
-        var message = "BEGIN:BMSG\r\nVERSION:1.0\r\nSTATUS:UNREAD\r\nTYPE:SMS_GSM\r\nFOLDER:telecom/msg/outbox\r\n"
+        var message = "BEGIN:BMSG\r\nVERSION:1.0\r\nSTATUS:READ\r\nTYPE:SMS_GSM\r\nFOLDER:telecom/msg/outbox\r\n"
             + "BEGIN:BENV\r\n"
             + vcard
             + "BEGIN:BBODY\r\nCHARSET:UTF-8\r\nLENGTH:" + Encoding.UTF8.GetByteCount(normalizedBody).ToString(CultureInfo.InvariantCulture)
