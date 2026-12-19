@@ -66,49 +66,47 @@ public sealed class MapBridgeService : IAsyncDisposable
                 throw new InvalidOperationException("Le service de messagerie Bluetooth n’est plus disponible. Vérifiez que le téléphone est associé dans les paramètres Bluetooth de Windows.");
             }
 
-            using (deviceService)
+            var access = await deviceService.RequestAccessAsync();
+            if (access != DeviceAccessStatus.Allowed)
             {
-                var access = await deviceService.RequestAccessAsync();
-                if (access != DeviceAccessStatus.Allowed)
-                {
-                    throw new InvalidOperationException("Windows a refusé l’accès au service Bluetooth MAP de ce téléphone.");
-                }
+                deviceService.Dispose();
+                throw new InvalidOperationException("Windows a refusé l’accès au service Bluetooth MAP de ce téléphone.");
+            }
 
-                var information = await DeviceInformation.CreateFromIdAsync(deviceId);
-                var name = information?.Name;
-                if (string.IsNullOrWhiteSpace(name))
-                {
-                    name = deviceService.Device?.Name;
-                }
+            var information = await DeviceInformation.CreateFromIdAsync(deviceId);
+            var name = information?.Name;
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                name = deviceService.Device?.Name;
+            }
 
-                var phone = new MapPhoneInfo(
-                    deviceId,
-                    string.IsNullOrWhiteSpace(name) ? "Téléphone Bluetooth" : name.Trim(),
-                    !string.IsNullOrWhiteSpace(name)
-                        && (name.Contains("iPhone", StringComparison.OrdinalIgnoreCase)
-                            || name.Contains("Apple", StringComparison.OrdinalIgnoreCase)));
+            var phone = new MapPhoneInfo(
+                deviceId,
+                string.IsNullOrWhiteSpace(name) ? "Téléphone Bluetooth" : name.Trim(),
+                !string.IsNullOrWhiteSpace(name)
+                    && (name.Contains("iPhone", StringComparison.OrdinalIgnoreCase)
+                        || name.Contains("Apple", StringComparison.OrdinalIgnoreCase)));
 
-                var newClient = new MapObexClient();
-                try
+            var newClient = new MapObexClient();
+            try
+            {
+                await newClient.ConnectAsync(deviceService, cancellationToken);
+                client = newClient;
+                connectedDevice = phone;
+                return new
                 {
-                    await newClient.ConnectAsync(deviceService, cancellationToken);
-                    client = newClient;
-                    connectedDevice = phone;
-                    return new
-                    {
-                        ok = true,
-                        device = phone,
-                        canSendMessages = !phone.IsAppleDevice,
-                        note = phone.IsAppleDevice
-                            ? "iOS expose les messages via MAP en lecture et notifications. Apple ne prend pas en charge l’envoi MAP depuis un PC."
-                            : "L’envoi est transmis par le service de messagerie du téléphone, sans imposer PyramidMessages comme application SMS par défaut."
-                    };
-                }
-                catch
-                {
-                    await newClient.DisposeAsync();
-                    throw;
-                }
+                    ok = true,
+                    device = phone,
+                    canSendMessages = !phone.IsAppleDevice,
+                    note = phone.IsAppleDevice
+                        ? "iOS expose les messages via MAP en lecture et notifications. Apple ne prend pas en charge l’envoi MAP depuis un PC."
+                        : "L’envoi est transmis par le service de messagerie du téléphone, sans imposer PyramidMessages comme application SMS par défaut."
+                };
+            }
+            catch
+            {
+                await newClient.DisposeAsync();
+                throw;
             }
         }
         finally
