@@ -1,5 +1,6 @@
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+$global:LASTEXITCODE = 0
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $releaseDir = Join-Path $root 'build\windows\x64\runner\Release'
@@ -12,7 +13,6 @@ if (-not (Test-Path -LiteralPath $appExe -PathType Leaf)) {
 $programFilesX86 = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFilesX86)
 $programFiles = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFiles)
 
-# Bundle the Visual C++ runtime DLLs next to the Flutter executable.
 $vswhereCandidates = @(
     (Join-Path $programFilesX86 'Microsoft Visual Studio\Installer\vswhere.exe'),
     (Join-Path $programFiles 'Microsoft Visual Studio\Installer\vswhere.exe')
@@ -25,8 +25,17 @@ if (-not $vswhere) {
     throw 'vswhere.exe was not found. Cannot locate the Visual C++ runtime.'
 }
 
-$vsInstallPath = (& $vswhere -latest -products '*' -property installationPath | Select-Object -First 1)
-if ($LASTEXITCODE -ne 0 -or -not $vsInstallPath -or
+$vswhereOutput = Join-Path $env:TEMP 'pyramidmessages-vswhere.txt'
+$vswhereError = Join-Path $env:TEMP 'pyramidmessages-vswhere-error.txt'
+$vswhereProcess = Start-Process -FilePath $vswhere -ArgumentList @('-latest', '-products', '*', '-property', 'installationPath') -NoNewWindow -Wait -PassThru -RedirectStandardOutput $vswhereOutput -RedirectStandardError $vswhereError
+
+$vsInstallPath = ''
+if (Test-Path -LiteralPath $vswhereOutput -PathType Leaf) {
+    $vsInstallPath = (Get-Content -LiteralPath $vswhereOutput -Raw).Trim()
+}
+Remove-Item -LiteralPath $vswhereOutput, $vswhereError -Force -ErrorAction SilentlyContinue
+
+if ($vswhereProcess.ExitCode -ne 0 -or [string]::IsNullOrWhiteSpace($vsInstallPath) -or
     -not (Test-Path -LiteralPath $vsInstallPath -PathType Container)) {
     throw 'A Visual Studio installation could not be located.'
 }
@@ -61,7 +70,6 @@ foreach ($fileName in $requiredRuntimeFiles) {
     Copy-Item -LiteralPath (Join-Path $runtimeDirectory $fileName) -Destination $releaseDir -Force
 }
 
-# Locate Inno Setup without dereferencing a missing Get-Command result.
 $compiler = $null
 $isccCommand = Get-Command ISCC.exe -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($isccCommand) {
