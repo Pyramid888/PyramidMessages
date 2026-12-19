@@ -73,6 +73,20 @@ def patch_android():
     manifest = ANDROID_APP / "src" / "main" / "AndroidManifest.xml"
     if manifest.exists():
         xml = manifest.read_text(encoding="utf-8")
+        xml, label_count = re.subn(
+            r'(<application\\b[^>]*\\bandroid:label=)"[^"]*"',
+            r'\\1"Messages"',
+            xml,
+            count=1,
+        )
+        if label_count == 0:
+            raise SystemExit("Unable to set Android launcher label to Messages.")
+        xml = re.sub(
+            r'(<application\\b[^>]*\\bandroid:icon=)"[^"]*"',
+            r'\\1"@mipmap/ic_launcher"',
+            xml,
+            count=1,
+        )
         permissions = [
             '<uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />',
             '<uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />',
