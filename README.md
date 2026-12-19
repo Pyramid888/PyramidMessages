@@ -22,6 +22,8 @@ Le RCS est ouvert dans Google Messages lorsqu’il est disponible. Il n’est pa
 
 ## Windows
 
+Téléchargez et lancez **PyramidMessages-Setup.exe** pour installer l’application dans votre profil Windows. L’installation crée un raccourci dans le menu Démarrer, propose un raccourci sur le Bureau et ajoute une entrée de désinstallation dans les paramètres Windows.
+
 La version Windows fournit l’interface de PyramidMessages et ses fonctions locales. Pour envoyer et recevoir des messages cellulaires, associez un téléphone Android compatible via la liaison Bluetooth. Un PC seul ne dispose pas automatiquement d’une ligne SMS.
 
 ## Compatibilité

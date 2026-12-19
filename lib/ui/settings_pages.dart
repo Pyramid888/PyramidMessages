@@ -175,8 +175,8 @@ class MessagesSettingsPage extends StatelessWidget {
                 onTap: state.isDefault ? null : () => state.becomeDefault()),
         ]),
         SGroup([
-          SRow('À propos de PyramidMessages', subtitle: 'Version 1.0.0',
-              onTap: () => showAboutDialog(context: context, applicationName: 'PyramidMessages', applicationVersion: '1.0.0')),
+          SRow('À propos de PyramidMessages', subtitle: 'Version 1.0.2',
+              onTap: () => showAboutDialog(context: context, applicationName: 'PyramidMessages', applicationVersion: '1.0.2')),
         ]),
       ]),
     );

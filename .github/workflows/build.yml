@@ -73,12 +73,12 @@ jobs:
         run: flutter pub get
       - name: Build Windows application
         run: flutter build windows --release
-      - name: Archive application
+      - name: Build Windows installer
         shell: pwsh
-        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath PyramidMessages-Windows.zip -Force
-      - name: Upload Windows application
+        run: ./tools/build_windows_installer.ps1
+      - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
-          name: PyramidMessages-Windows
-          path: PyramidMessages-Windows.zip
+          name: PyramidMessages-Windows-Setup
+          path: build/installer/PyramidMessages-Setup.exe
           if-no-files-found: error

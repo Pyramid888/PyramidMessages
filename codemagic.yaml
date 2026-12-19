@@ -28,12 +28,12 @@ workflows:
       - name: Generate Windows runner
         script: |
           if (-not (Test-Path windows)) {
-            flutter create --project-name messages --org com.pyramid --platforms=windows .
+            flutter create --project-name bulle --org fr.lastapps --platforms=windows .
           }
           flutter pub get
-      - name: Build release application
+      - name: Build Windows installer
         script: |
           flutter build windows --release
-          Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath PyramidMessages-Windows.zip -Force
+          ./tools/build_windows_installer.ps1
     artifacts:
-      - PyramidMessages-Windows.zip
+      - build\installer\PyramidMessages-Setup.exe
