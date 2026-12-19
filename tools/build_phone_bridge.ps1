@@ -47,10 +47,31 @@ if (-not $phoneLinkPackage -or [string]::IsNullOrWhiteSpace($phoneLinkPackage.In
 }
 
 $phoneLinkInstallDir = $phoneLinkPackage.InstallLocation
-$probeAssembly = Join-Path $phoneLinkInstallDir 'Microsoft.Internal.Bluetooth.Map.dll'
-if (-not (Test-Path -LiteralPath $probeAssembly -PathType Leaf)) {
-    throw "Phone Link was found but its MAP assembly is missing: $probeAssembly"
+$probeAssembly = Get-ChildItem -LiteralPath $phoneLinkInstallDir -Filter 'Microsoft.Internal.Bluetooth.Map.dll' -File -Recurse -ErrorAction SilentlyContinue |
+    Select-Object -First 1
+
+if (-not $probeAssembly) {
+    $nearbyAssemblies = Get-ChildItem -LiteralPath $phoneLinkInstallDir -Filter '*.dll' -File -Recurse -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -match 'Bluetooth|Map|PhoneLink' } |
+        Select-Object -First 80 -ExpandProperty FullName
+    Write-Host 'Phone Link package DLLs matching Bluetooth, MAP, or PhoneLink:'
+    $nearbyAssemblies | ForEach-Object { Write-Host $_ }
+
+    $windowsApps = Join-Path $env:ProgramFiles 'WindowsApps'
+    if (Test-Path -LiteralPath $windowsApps -PathType Container) {
+        $otherMapAssembly = Get-ChildItem -LiteralPath $windowsApps -Filter 'Microsoft.Internal.Bluetooth.Map.dll' -File -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+        if ($otherMapAssembly) {
+            $probeAssembly = $otherMapAssembly
+        }
+    }
 }
+
+if (-not $probeAssembly) {
+    throw "Phone Link package $($phoneLinkPackage.Version) does not contain Microsoft.Internal.Bluetooth.Map.dll. The native MAP bridge cannot be compiled against this package."
+}
+
+$phoneLinkInstallDir = $probeAssembly.Directory.FullName
 
 $env:PhoneLinkInstallDir = $phoneLinkInstallDir
 $env:PHONE_LINK_INSTALL_DIR = $phoneLinkInstallDir
