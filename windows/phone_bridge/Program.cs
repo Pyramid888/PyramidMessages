@@ -27,8 +27,8 @@ builder.Services.AddSingleton<MapBridgeService>();
 var app = builder.Build();
 app.Use(async (context, next) =>
 {
-    if (!IPAddress.TryParse(context.Connection.LocalIpAddress?.ToString(), out var localAddress)
-        || !IPAddress.IsLoopback(localAddress))
+    var localAddress = context.Connection.LocalIpAddress;
+    if (localAddress is null || !IPAddress.IsLoopback(localAddress))
     {
         context.Response.StatusCode = StatusCodes.Status403Forbidden;
         return;
