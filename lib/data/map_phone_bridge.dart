@@ -281,7 +281,7 @@ class MapPhoneBridge extends ChangeNotifier {
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
       final message = decoded is Map
-          ? decoded['error']?.toString() ?? decoded['detail']?.toString()
+          ? decoded['error']?.toString() ?? decoded['detail']?.toString() ?? decoded['message']?.toString()
           : null;
       throw HttpException(
         message ?? 'Erreur du relais Bluetooth (' + response.statusCode.toString() + ').',
@@ -291,6 +291,30 @@ class MapPhoneBridge extends ChangeNotifier {
       throw const FormatException('Réponse du relais Bluetooth invalide.');
     }
     return Map<String, dynamic>.from(decoded);
+  }
+
+
+  Future<void> shutdown() async {
+    final token = _token;
+    final port = _port;
+    if (token != null && port != null && _connected) {
+      try {
+        await _post('/disconnect', const {});
+      } catch (_) {}
+    }
+    final process = _process;
+    if (process != null) {
+      try {
+        Process.killPid(process.pid);
+      } catch (_) {}
+    }
+    _process = null;
+    _token = null;
+    _port = null;
+    _connected = false;
+    _canSendMessages = false;
+    _deviceName = null;
+    notifyListeners();
   }
 
   @override
