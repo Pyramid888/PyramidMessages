@@ -10,6 +10,11 @@ if (-not (Test-Path -LiteralPath $appExe -PathType Leaf)) {
     throw "Windows release executable was not found: $appExe"
 }
 
+$bridgeExe = Join-Path $root 'build\phone-bridge\PyramidMessages.PhoneBridge.exe'
+if (-not (Test-Path -LiteralPath $bridgeExe -PathType Leaf)) {
+    throw "Bluetooth MAP bridge executable was not published: $bridgeExe"
+}
+
 $programFilesX86 = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFilesX86)
 $programFiles = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFiles)
 
