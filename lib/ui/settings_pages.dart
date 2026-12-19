@@ -5,7 +5,6 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-import '../data/bluetooth_link.dart';
 import '../data/map_phone_bridge.dart';
 import '../data/models.dart';
 import '../data/store.dart';
