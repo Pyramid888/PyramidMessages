@@ -464,8 +464,9 @@ public sealed class MapObexClient : IAsyncDisposable
         var vcard = "BEGIN:VCARD\r\nVERSION:2.1\r\nN:Recipient\r\nTEL:" + EscapeVCard(recipient)
             + "\r\nEND:VCARD\r\n";
         var message = "BEGIN:BMSG\r\nVERSION:1.0\r\nSTATUS:UNREAD\r\nTYPE:SMS_GSM\r\nFOLDER:telecom/msg/outbox\r\n"
+            + "BEGIN:BENV\r\n"
             + vcard
-            + "BEGIN:BENV\r\nBEGIN:BBODY\r\nCHARSET:UTF-8\r\nLENGTH:" + Encoding.UTF8.GetByteCount(normalizedBody).ToString(CultureInfo.InvariantCulture)
+            + "BEGIN:BBODY\r\nCHARSET:UTF-8\r\nLENGTH:" + Encoding.UTF8.GetByteCount(normalizedBody).ToString(CultureInfo.InvariantCulture)
             + "\r\nBEGIN:MSG\r\n" + normalizedBody + "\r\nEND:MSG\r\nEND:BBODY\r\nEND:BENV\r\nEND:BMSG\r\n";
         return Encoding.UTF8.GetBytes(message);
     }
