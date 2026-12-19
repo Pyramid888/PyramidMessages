@@ -517,15 +517,6 @@ class LocalEngine implements Engine {
       throw UnsupportedOnPlatform("L’envoi de photos et de MMS n’est pas pris en charge par le profil Bluetooth MAP.");
     }
     throw UnsupportedOnPlatform("Photos et vocaux non disponibles sur cette plateforme.");
-    final now = DateTime.now().millisecondsSinceEpoch;
-    final id = _nextId++;
-    _msgs.add(Msg(
-      id: id, threadKey: Wire.key(address), address: address, body: caption, timestamp: at ?? now,
-      outgoing: true, status: St.queued, isMms: true, mediaPath: path, mediaMime: mime,
-      durationMs: durationMs ?? 0, replyToId: replyToId,
-    ));
-    await _save();
-    if (at == null || at <= now) await _sendQueued(id);
   }
 
   @override
