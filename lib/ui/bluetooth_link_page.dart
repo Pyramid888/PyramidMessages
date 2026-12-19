@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
-import '../data/bluetooth_link.dart';
 import '../data/map_phone_bridge.dart';
 import '../data/store.dart';
 import '../theme/one_ui.dart';
@@ -17,9 +16,7 @@ class BluetoothLinkPage extends StatefulWidget {
 }
 
 class _BluetoothLinkPageState extends State<BluetoothLinkPage> {
-  final BluetoothLink link = BluetoothLink.instance;
   final MapPhoneBridge mapBridge = MapPhoneBridge.instance;
-  final TextEditingController _pinController = TextEditingController();
   bool _busy = false;
   String? _error;
 
@@ -58,34 +55,6 @@ class _BluetoothLinkPageState extends State<BluetoothLinkPage> {
         ),
       );
 
-  Future<void> _startPhone() async {
-    await _run(() => widget.state.setWindowsBluetoothLink(true));
-  }
-
-  Future<void> _stopPhone() async {
-    await _run(() => widget.state.setWindowsBluetoothLink(false));
-  }
-
-  Future<void> _scan() async {
-    await _run(link.startScan);
-  }
-
-  Future<void> _connect(BluetoothPhone phone) async {
-    await _run(() => link.connectTo(phone));
-  }
-
-  Future<void> _pair() async {
-    await _run(() => link.pairWithCode(_pinController.text));
-  }
-
-  Future<void> _disconnect() async {
-    await _run(link.disconnect);
-  }
-
-  Future<void> _forget() async {
-    await _run(link.forgetPhone);
-  }
-
   Future<void> _scanMap() async {
     await _run(() async {
       await mapBridge.discover();
@@ -104,45 +73,28 @@ class _BluetoothLinkPageState extends State<BluetoothLinkPage> {
   }
 
   Widget _phoneView(OneUi o) {
-    final active = widget.state.windowsBluetoothLinkEnabled || link.isPhoneAdvertising;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _card(o, [
         const Icon(Icons.bluetooth_connected, size: 36),
         const SizedBox(height: 12),
-        Text(active ? 'Liaison activée' : 'Relier ce téléphone à Windows',
+        Text('Associer ce téléphone à Windows',
             style: TextStyle(color: o.text, fontSize: 20, fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
         Text(
-          'Windows pourra envoyer des SMS et MMS en utilisant la connexion mobile de ce téléphone. Gardez PyramidMessages ouvert pendant la connexion.',
+          'Aucune application compagnon n’est nécessaire sur le téléphone. Associez simplement ce PC dans les paramètres Bluetooth Android, puis ouvrez les options de l’appareil associé et autorisez le partage des messages (profil MAP), si cette option est proposée.',
           style: TextStyle(color: o.sub, fontSize: 14, height: 1.4),
         ),
-        const SizedBox(height: 16),
-        if (!active)
-          _action(o, 'Activer la liaison Bluetooth', _startPhone)
-        else
-          _action(o, 'Désactiver la liaison', _stopPhone, icon: Icons.bluetooth_disabled),
+        const SizedBox(height: 12),
+        Text(
+          'PyramidMessages n’a pas besoin d’être l’application SMS par défaut pour la liaison Windows. La disponibilité dépend du fabricant et du support du profil Message Access.',
+          style: TextStyle(color: o.text, fontSize: 13, height: 1.4),
+        ),
       ]),
-      if (active && link.pairingCode != null)
-        _card(o, [
-          Text('Code d’association', style: TextStyle(color: o.text, fontSize: 17, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 8),
-          Text(link.pairingCode!, style: TextStyle(color: o.text, fontSize: 32, letterSpacing: 5, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          Text('Saisissez ce code dans PyramidMessages sur Windows. Il expire après 5 minutes.',
-              style: TextStyle(color: o.sub, fontSize: 13, height: 1.35)),
-        ])
-      else if (active)
-        _card(o, [
-          Text('Prêt à se connecter', style: TextStyle(color: o.text, fontSize: 17, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 6),
-          Text('Sur Windows, recherchez les téléphones à proximité puis choisissez PyramidMessages. Pour associer un nouvel ordinateur, désactivez puis réactivez la liaison afin de générer un nouveau code.',
-              style: TextStyle(color: o.sub, fontSize: 13, height: 1.35)),
-        ]),
       _card(o, [
-        Text('Conditions', style: TextStyle(color: o.text, fontSize: 16, fontWeight: FontWeight.w600)),
+        Text('Sur le PC Windows', style: TextStyle(color: o.text, fontSize: 16, fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
         Text(
-          'Le téléphone Android doit autoriser PyramidMessages à gérer les SMS et être défini comme application SMS par défaut. Les MMS utilisent la connexion mobile.',
+          'Ouvrez PyramidMessages, allez dans Réglages > Liaison Bluetooth MAP, recherchez les services de messagerie associés et sélectionnez ce téléphone. Gardez le Bluetooth activé sur les deux appareils.',
           style: TextStyle(color: o.sub, fontSize: 13, height: 1.4),
         ),
       ]),
@@ -218,7 +170,6 @@ class _BluetoothLinkPageState extends State<BluetoothLinkPage> {
 
   @override
   void dispose() {
-    _pinController.dispose();
     super.dispose();
   }
 
@@ -226,7 +177,7 @@ class _BluetoothLinkPageState extends State<BluetoothLinkPage> {
   Widget build(BuildContext context) {
     final o = OneUi.of(context);
     return AnimatedBuilder(
-      animation: Listenable.merge([link, mapBridge]),
+      animation: mapBridge,
       builder: (context, _) => Scaffold(
         backgroundColor: o.bg,
         appBar: AppBar(
