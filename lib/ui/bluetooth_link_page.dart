@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../data/bluetooth_link.dart';
+import '../data/map_phone_bridge.dart';
 import '../data/store.dart';
 import '../theme/one_ui.dart';
 
@@ -17,6 +18,7 @@ class BluetoothLinkPage extends StatefulWidget {
 
 class _BluetoothLinkPageState extends State<BluetoothLinkPage> {
   final BluetoothLink link = BluetoothLink.instance;
+  final MapPhoneBridge mapBridge = MapPhoneBridge.instance;
   final TextEditingController _pinController = TextEditingController();
   bool _busy = false;
   String? _error;
@@ -84,6 +86,23 @@ class _BluetoothLinkPageState extends State<BluetoothLinkPage> {
     await _run(link.forgetPhone);
   }
 
+  Future<void> _scanMap() async {
+    await _run(() async {
+      await mapBridge.discover();
+    });
+  }
+
+  Future<void> _connectMap(MapPhoneDevice phone) async {
+    await _run(() async {
+      await mapBridge.connectTo(phone);
+      await widget.state.engine.importHistory();
+    });
+  }
+
+  Future<void> _disconnectMap() async {
+    await _run(mapBridge.disconnect);
+  }
+
   Widget _phoneView(OneUi o) {
     final active = widget.state.windowsBluetoothLinkEnabled || link.isPhoneAdvertising;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -131,68 +150,68 @@ class _BluetoothLinkPageState extends State<BluetoothLinkPage> {
   }
 
   Widget _windowsView(OneUi o) {
+    final connected = mapBridge.isConnected;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _card(o, [
-        const Icon(Icons.bluetooth_searching, size: 36),
+        const Icon(Icons.bluetooth_connected, size: 36),
         const SizedBox(height: 12),
-        Text(link.isPaired ? 'Téléphone associé' : 'Relier un téléphone',
+        Text(connected ? 'Téléphone connecté' : 'Relier un téléphone',
             style: TextStyle(color: o.text, fontSize: 20, fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
         Text(
-          'Activez la liaison Windows dans PyramidMessages sur Android. Les deux appareils doivent être à proximité et le Bluetooth activé.',
+          'Associez d’abord votre téléphone dans Paramètres Windows > Bluetooth et appareils. Activez le partage des messages dans les options Bluetooth du téléphone, puis recherchez son service MAP ici.',
           style: TextStyle(color: o.sub, fontSize: 14, height: 1.4),
         ),
         const SizedBox(height: 16),
-        if (link.isPaired)
-          _action(o, 'Déconnecter', _disconnect, icon: Icons.link_off)
+        if (connected)
+          _action(o, 'Déconnecter', _disconnectMap, icon: Icons.link_off)
         else
-          _action(o, link.isScanning ? 'Recherche en cours…' : 'Rechercher un téléphone', _scan, icon: Icons.search),
+          _action(
+            o,
+            mapBridge.isScanning ? 'Recherche en cours…' : 'Rechercher les téléphones associés',
+            _scanMap,
+            icon: Icons.search,
+          ),
       ]),
-      if (link.devices.isNotEmpty && !link.isConnected)
+      if (mapBridge.devices.isNotEmpty && !connected)
         _card(o, [
-          Text('Téléphones détectés', style: TextStyle(color: o.text, fontSize: 17, fontWeight: FontWeight.w600)),
+          Text('Services de messagerie détectés', style: TextStyle(color: o.text, fontSize: 17, fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
-          for (final phone in link.devices)
+          for (final phone in mapBridge.devices)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.phone_android),
+              leading: Icon(phone.isAppleDevice ? Icons.phone_iphone : Icons.phone_android, color: o.text),
               title: Text(phone.name, style: TextStyle(color: o.text)),
-              subtitle: Text('Signal Bluetooth ' + phone.rssi.toString() + ' dBm', style: TextStyle(color: o.sub)),
+              subtitle: Text('Profil Bluetooth MAP disponible', style: TextStyle(color: o.sub)),
               trailing: const Icon(Icons.chevron_right),
-              onTap: _busy ? null : () => _connect(phone),
+              onTap: _busy ? null : () => _connectMap(phone),
             ),
         ]),
-      if (link.isConnected && !link.isPaired)
+      if (connected)
         _card(o, [
-          Text('Code du téléphone', style: TextStyle(color: o.text, fontSize: 17, fontWeight: FontWeight.w600)),
+          Text(mapBridge.deviceName ?? 'Téléphone connecté',
+              style: TextStyle(color: o.text, fontSize: 17, fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
-          TextField(
-            controller: _pinController,
-            keyboardType: TextInputType.number,
-            maxLength: 8,
-            decoration: const InputDecoration(labelText: 'Code à 8 chiffres', border: OutlineInputBorder()),
+          Text(
+            mapBridge.canSendMessages
+                ? 'Les messages accessibles sur le téléphone sont synchronisés dans PyramidMessages. Les SMS envoyés depuis Windows passent par le service de messagerie Bluetooth du téléphone. PyramidMessages n’a pas besoin d’être l’application SMS par défaut.'
+                : 'Ce téléphone expose ses messages par Bluetooth MAP en lecture et synchronisation. iOS ne permet pas l’envoi de messages depuis un PC avec ce profil.',
+            style: TextStyle(color: o.sub, fontSize: 13, height: 1.4),
           ),
-          const SizedBox(height: 8),
-          _action(o, 'Associer ce téléphone', _pair, icon: Icons.link),
-        ]),
-      if (link.isPaired)
-        _card(o, [
-          Text('Connexion sécurisée et prête', style: TextStyle(color: o.text, fontSize: 17, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 6),
-          Text('Les nouveaux messages reçus sur le téléphone peuvent être synchronisés ici. Les SMS et MMS écrits dans PyramidMessages sur Windows sont transmis au téléphone associé.',
-              style: TextStyle(color: o.sub, fontSize: 13, height: 1.4)),
           const SizedBox(height: 12),
           TextButton.icon(
-            onPressed: _busy ? null : _forget,
+            onPressed: _busy ? null : _disconnectMap,
             icon: const Icon(Icons.link_off),
-            label: const Text('Dissocier cet ordinateur'),
+            label: const Text('Déconnecter ce téléphone'),
           ),
         ]),
       _card(o, [
-        Text('À savoir', style: TextStyle(color: o.text, fontSize: 16, fontWeight: FontWeight.w600)),
+        Text('Compatibilité', style: TextStyle(color: o.text, fontSize: 16, fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
-        Text('La liaison utilise Bluetooth Low Energy, pas Internet. Le téléphone doit rester à portée et PyramidMessages doit rester actif. Les pièces jointes envoyées depuis Windows sont limitées à 160 Ko par transfert.',
-            style: TextStyle(color: o.sub, fontSize: 13, height: 1.4)),
+        Text(
+          'Le téléphone doit exposer le profil Message Access (MAP). Sur Android, la disponibilité dépend du fabricant et des autorisations Bluetooth accordées à Windows. Sur iPhone, la synchronisation est disponible, mais Apple ne prend pas en charge l’envoi par MAP.',
+          style: TextStyle(color: o.sub, fontSize: 13, height: 1.4),
+        ),
       ]),
     ]);
   }
@@ -207,7 +226,7 @@ class _BluetoothLinkPageState extends State<BluetoothLinkPage> {
   Widget build(BuildContext context) {
     final o = OneUi.of(context);
     return AnimatedBuilder(
-      animation: link,
+      animation: Listenable.merge([link, mapBridge]),
       builder: (context, _) => Scaffold(
         backgroundColor: o.bg,
         appBar: AppBar(
