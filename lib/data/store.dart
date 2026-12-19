@@ -206,11 +206,6 @@ class AppState extends ChangeNotifier {
       _schedule();
       if (Platform.isAndroid) unawaited(_publishLatestIncoming());
     });
-    if (Platform.isAndroid && windowsBluetoothLinkEnabled) {
-      try {
-        await BluetoothLink.instance.startPhone(onCommand: _handleWindowsCommand);
-      } catch (_) {}
-    }
     await engine.setPrefList('muted', muted.toList());
     await engine.setPrefList('blocked', blocked.toList());
     isDefault = await engine.isDefaultSmsApp();
@@ -256,7 +251,7 @@ class AppState extends ChangeNotifier {
     _sub?.cancel();
     _linkSub?.cancel();
     _debounce?.cancel();
-    if (engine is LocalEngine) engine.shutdown();
+    if (engine is LocalEngine) (engine as LocalEngine).shutdown();
     if (Platform.isWindows) unawaited(MapPhoneBridge.instance.shutdown());
     super.dispose();
   }
