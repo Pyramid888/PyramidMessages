@@ -101,7 +101,7 @@ def patch_android():
             if marker not in xml:
                 raise SystemExit("AndroidManifest.xml has no application element.")
             xml = xml.replace(marker, "\n    ".join(missing) + "\n\n    " + marker, 1)
-            manifest.write_text(xml, encoding="utf-8")
+        manifest.write_text(xml, encoding="utf-8")
 
 
 def patch_android_lint():
