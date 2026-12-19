@@ -34,7 +34,6 @@ Name: "desktopicon"; Description: "Créer un raccourci sur le Bureau"; GroupDesc
 
 [Files]
 Source: "..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\build\phone-bridge\*"; DestDir: "{app}\phone-bridge"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{autoprograms}\PyramidMessages"; Filename: "{app}\bulle.exe"; WorkingDir: "{app}"
