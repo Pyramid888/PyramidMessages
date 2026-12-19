@@ -66,13 +66,6 @@ public sealed class MapBridgeService : IAsyncDisposable
                 throw new InvalidOperationException("Le service de messagerie Bluetooth n’est plus disponible. Vérifiez que le téléphone est associé dans les paramètres Bluetooth de Windows.");
             }
 
-            var access = await deviceService.RequestAccessAsync();
-            if (access != DeviceAccessStatus.Allowed)
-            {
-                deviceService.Dispose();
-                throw new InvalidOperationException("Windows a refusé l’accès au service Bluetooth MAP de ce téléphone.");
-            }
-
             var information = await DeviceInformation.CreateFromIdAsync(deviceId);
             var name = information?.Name;
             if (string.IsNullOrWhiteSpace(name))
