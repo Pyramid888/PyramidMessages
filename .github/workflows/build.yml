@@ -25,6 +25,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Install .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Build Phone Link bridge
+        shell: pwsh
+        run: ./tools/build_phone_bridge.ps1
       - name: Install Flutter
         uses: subosito/flutter-action@v2
         with:
