@@ -24,7 +24,9 @@ Le RCS est ouvert dans Google Messages lorsqu’il est disponible. Il n’est pa
 
 Téléchargez et lancez **PyramidMessages-Setup.exe** pour installer l’application dans votre profil Windows. L’installation crée un raccourci dans le menu Démarrer, propose un raccourci sur le Bureau et ajoute une entrée de désinstallation dans les paramètres Windows.
 
-La version Windows fournit l’interface de PyramidMessages et ses fonctions locales. Pour envoyer et recevoir des messages cellulaires, associez un téléphone Android compatible via la liaison Bluetooth. Un PC seul ne dispose pas automatiquement d’une ligne SMS.
+La version Windows utilise Bluetooth MAP/OBEX pour lire et synchroniser les messages des téléphones qui exposent le profil Message Access. Associez d’abord le téléphone dans les paramètres Bluetooth de Windows, autorisez l’accès aux messages sur le téléphone, puis ouvrez **Réglages > Liaison Bluetooth MAP** dans PyramidMessages.
+
+Sur Android, l’envoi de SMS est transmis par le service Bluetooth du téléphone et ne nécessite pas que PyramidMessages soit son application SMS par défaut. La disponibilité dépend du fabricant et des autorisations Bluetooth du téléphone. Sur iPhone, les messages accessibles par MAP peuvent être synchronisés ; iOS ne prend pas en charge l’envoi depuis un PC par ce profil. Les photos, MMS et messages vocaux ne sont pas transférés par cette liaison.
 
 ## Compatibilité
 
