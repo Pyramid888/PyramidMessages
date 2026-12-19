@@ -591,6 +591,14 @@ class LocalEngine implements Engine {
   Future<void> importHistory() async {
     if (Platform.isWindows) await _syncMapMessages();
   }
+
+  void shutdown() {
+    _timer?.cancel();
+    _mapSyncTimer?.cancel();
+    _changes.close();
+    _open.close();
+  }
+
   @override
   Future<void> setPrefList(String name, List<String> values) async {}
   @override
