@@ -30,6 +30,9 @@ workflows:
           if (-not (Test-Path windows)) {
             flutter create --project-name bulle --org fr.lastapps --platforms=windows .
           }
+          python -m pip install --disable-pip-version-check Pillow
+          python -m py_compile tools/patch_windows_icon.py
+          python tools/patch_windows_icon.py
           flutter pub get
       - name: Build Windows installer
         script: |
