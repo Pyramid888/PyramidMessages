@@ -1,6 +1,5 @@
 using System.Buffers.Binary;
 using System.Globalization;
-using System.Net.Sockets;
 using System.Text;
 using System.Xml.Linq;
 using Windows.Devices.Bluetooth.Rfcomm;
@@ -258,14 +257,25 @@ public sealed class MapObexClient : IAsyncDisposable
     private async Task NavigateToFolderAsync(string folder, CancellationToken cancellationToken)
     {
         await NavigateToMessagesRootAsync(cancellationToken);
-        await SetPathAsync(folder, 0x00, cancellationToken);
+        await SetPathAsync(folder, 0x02, cancellationToken);
     }
 
     private async Task NavigateToMessagesRootAsync(CancellationToken cancellationToken)
     {
-        await SetPathAsync(string.Empty, 0x02, cancellationToken);
-        await SetPathAsync("telecom", 0x00, cancellationToken);
-        await SetPathAsync("msg", 0x00, cancellationToken);
+        for (var level = 0; level < 6; level++)
+        {
+            try
+            {
+                await SetPathAsync(string.Empty, 0x03, cancellationToken);
+            }
+            catch
+            {
+                break;
+            }
+        }
+
+        await SetPathAsync("telecom", 0x02, cancellationToken);
+        await SetPathAsync("msg", 0x02, cancellationToken);
     }
 
     private async Task SetPathAsync(string name, byte flags, CancellationToken cancellationToken)
@@ -275,7 +285,10 @@ public sealed class MapObexClient : IAsyncDisposable
         {
             packet.AddRange(ConnectionHeader());
         }
-        packet.AddRange(ObexBytes.Name(name));
+        if ((flags & 0x01) == 0)
+        {
+            packet.AddRange(ObexBytes.Name(name));
+        }
         SetPacketLength(packet);
 
         var response = await ExchangeRawAsync(packet.ToArray(), cancellationToken);
