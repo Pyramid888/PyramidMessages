@@ -86,16 +86,18 @@ public sealed class MapObexClient : IAsyncDisposable
             {
                 await NavigateToFolderAsync(folder, cancellationToken);
                 listing = await GetObjectAsync(
-                    [
+                    new byte[][]
+                    {
                         ObexBytes.Name(string.Empty),
                         ObexBytes.Type("x-bt/MAP-msg-listing"),
                         ObexBytes.ApplicationParameters(
-                        [
-                            0x01, 0x02, (byte)(perFolderLimit >> 8), (byte)perFolderLimit,
-                            0x02, 0x02, 0x00, 0x00,
-                            0x03, 0x01, 0xFF
-                        ])
-                    ],
+                            new byte[]
+                            {
+                                0x01, 0x02, (byte)(perFolderLimit >> 8), (byte)perFolderLimit,
+                                0x02, 0x02, 0x00, 0x00,
+                                0x03, 0x01, 0xFF
+                            })
+                    },
                     cancellationToken);
             }
             catch (OperationCanceledException)
@@ -223,12 +225,13 @@ public sealed class MapObexClient : IAsyncDisposable
     private async Task<string> GetMessageBodyAsync(string handle, CancellationToken cancellationToken)
     {
         var payload = await GetObjectAsync(
-        [
-            ObexBytes.Name(handle),
-            ObexBytes.Type("x-bt/message"),
-            ObexBytes.ApplicationParameters([0x0A, 0x01, 0x01, 0x14, 0x01, 0x01])
-        ],
-        cancellationToken);
+            new byte[][]
+            {
+                ObexBytes.Name(handle),
+                ObexBytes.Type("x-bt/message"),
+                ObexBytes.ApplicationParameters(new byte[] { 0x0A, 0x01, 0x01, 0x14, 0x01, 0x01 })
+            },
+            cancellationToken);
 
         var text = Encoding.UTF8.GetString(payload);
         var startTag = "BEGIN:MSG";
@@ -279,7 +282,10 @@ public sealed class MapObexClient : IAsyncDisposable
                 ThrowObexError(response.Code, "La lecture des messages a échoué.");
             }
 
-            response = await ExchangeAsync(ObexGetFinal, connectionId.HasValue ? [ConnectionHeader()] : [], cancellationToken);
+            var continuationHeaders = connectionId.HasValue
+                ? new[] { ConnectionHeader() }
+                : Array.Empty<byte[]>();
+            response = await ExchangeAsync(ObexGetFinal, continuationHeaders, cancellationToken);
         }
     }
 
@@ -373,7 +379,7 @@ public sealed class MapObexClient : IAsyncDisposable
             var peerMaximum = BinaryPrimitives.ReadUInt16BigEndian(responseBody.AsSpan(2, 2));
             if (peerMaximum >= 255)
             {
-                PeerMaximumPacketLength = Math.Min(peerMaximum, MaximumPacketLength);
+                PeerMaximumPacketLength = Math.Min((int)peerMaximum, MaximumPacketLength);
             }
         }
 
