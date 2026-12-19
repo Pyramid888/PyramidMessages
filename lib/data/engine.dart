@@ -7,7 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import 'bluetooth_link.dart';
+import 'map_phone_bridge.dart';
 import 'models.dart';
 import 'wire.dart';
 
@@ -181,11 +181,13 @@ class LocalEngine implements Engine {
   int _nextId = 1;
   SharedPreferences? _p;
   Timer? _timer;
+  Timer? _mapSyncTimer;
+  bool _mapSyncRunning = false;
 
   @override
   bool get isFullSmsApp => false;
   @override
-  bool get canSendMedia => Platform.isWindows;
+  bool get canSendMedia => false;
   @override
   String get platform => 'other';
   @override
@@ -209,6 +211,15 @@ class LocalEngine implements Engine {
         _reacts.add(Reaction((e['m'] as num).toInt(), e['f'] as bool, e['e'] as String));
       }
     }
+    if (Platform.isWindows) {
+      try {
+        await MapPhoneBridge.instance.start();
+      } catch (_) {}
+      _mapSyncTimer = Timer.periodic(
+        const Duration(seconds: 45),
+        (_) => unawaited(_syncMapMessages()),
+      );
+    }
     await onResume();
     _timer = Timer.periodic(const Duration(seconds: 20), (_) => flushQueue());
   }
@@ -216,6 +227,7 @@ class LocalEngine implements Engine {
   @override
   Future<void> onResume() async {
     await flushQueue();
+    if (Platform.isWindows) await _syncMapMessages();
   }
 
   Future<void> _save() async {
@@ -223,6 +235,96 @@ class LocalEngine implements Engine {
     await _p?.setString('local_reacts',
         jsonEncode(_reacts.map((r) => {'m': r.messageId, 'f': r.fromMe, 'e': r.emoji}).toList()));
     _changes.add(null);
+  }
+
+  int _mapMessageId(String folder, String handle) {
+    var hash = 2166136261;
+    for (final unit in (folder + '|' + handle).codeUnits) {
+      hash ^= unit;
+      hash = (hash * 16777619) & 0x7fffffff;
+    }
+    return 1000000000 + (hash % 900000000);
+  }
+
+  Future<void> _syncMapMessages() async {
+    if (!Platform.isWindows || _mapSyncRunning || !MapPhoneBridge.instance.isConnected) return;
+    _mapSyncRunning = true;
+    try {
+      final remoteMessages = await MapPhoneBridge.instance.syncMessages(limit: 20);
+      var changed = false;
+      for (final remote in remoteMessages) {
+        final handle = remote['handle']?.toString() ?? '';
+        final folder = remote['folder']?.toString().toLowerCase() ?? 'inbox';
+        final address = remote['address']?.toString().trim() ?? '';
+        final timestampValue = remote['timestamp'];
+        if (handle.isEmpty || address.isEmpty || timestampValue is! num) continue;
+
+        final bodyValue = remote['body']?.toString() ?? '';
+        final subject = remote['subject']?.toString() ?? '';
+        final body = bodyValue.trim().isEmpty ? subject : bodyValue;
+        final timestamp = timestampValue.toInt();
+        final outgoing = remote['outgoing'] == true;
+        final read = remote['read'] == true;
+        final id = _mapMessageId(folder, handle);
+        final status = outgoing ? St.sent : St.received;
+        var index = _msgs.indexWhere((message) => message.id == id);
+        if (index < 0) {
+          index = _msgs.indexWhere((message) =>
+              message.address == address &&
+              message.outgoing == outgoing &&
+              message.body == body &&
+              (message.timestamp - timestamp).abs() <= 30000);
+        }
+
+        if (index >= 0) {
+          final current = _msgs[index];
+          final updated = Msg(
+            id: current.id,
+            threadKey: current.threadKey,
+            address: address,
+            body: body,
+            timestamp: timestamp,
+            outgoing: outgoing,
+            status: status,
+            isMms: current.isMms,
+            mediaPath: current.mediaPath,
+            mediaMime: current.mediaMime,
+            durationMs: current.durationMs,
+            replyToId: current.replyToId,
+            replyPreview: current.replyPreview,
+            read: read,
+          );
+          if (current.address != updated.address ||
+              current.body != updated.body ||
+              current.timestamp != updated.timestamp ||
+              current.status != updated.status ||
+              current.read != updated.read) {
+            _msgs[index] = updated;
+            changed = true;
+          }
+        } else {
+          _msgs.add(Msg(
+            id: id,
+            threadKey: Wire.key(address),
+            address: address,
+            body: body,
+            timestamp: timestamp,
+            outgoing: outgoing,
+            status: status,
+            read: read,
+          ));
+          changed = true;
+        }
+      }
+
+      if (changed) {
+        _msgs.sort((a, b) => a.timestamp.compareTo(b.timestamp));
+        await _save();
+      }
+    } catch (_) {
+    } finally {
+      _mapSyncRunning = false;
+    }
   }
 
   @override
@@ -234,7 +336,7 @@ class LocalEngine implements Engine {
     final unread = <String, int>{};
     for (final m in _msgs) {
       final cur = byKey[m.threadKey];
-      if (cur == null || m.id > cur.id) byKey[m.threadKey] = m;
+      if (cur == null || m.timestamp > cur.timestamp) byKey[m.threadKey] = m;
       if (!m.outgoing && !m.read) unread[m.threadKey] = (unread[m.threadKey] ?? 0) + 1;
     }
     return byKey.values.map((m) => Conversation(m, null, unread[m.threadKey] ?? 0)).toList()
@@ -255,7 +357,7 @@ class LocalEngine implements Engine {
   Future<bool> _dispatch(String address, String wire, int id) async {
     if (Platform.isWindows) {
       try {
-        await BluetoothLink.instance.sendText(address, wire);
+        await MapPhoneBridge.instance.sendText(address, wire);
         return true;
       } catch (_) {
         return false;
@@ -354,8 +456,8 @@ class LocalEngine implements Engine {
     if (!Platform.isWindows) {
       throw UnsupportedOnPlatform("L'envoi de SMS cellulaires n'est pas disponible sur cette plateforme.");
     }
-    if (Platform.isWindows && !BluetoothLink.instance.isPaired) {
-      throw UnsupportedOnPlatform("Associez d'abord un téléphone dans les réglages Bluetooth de PyramidMessages.");
+    if (Platform.isWindows && !MapPhoneBridge.instance.isConnected) {
+      throw UnsupportedOnPlatform("Connectez d’abord un téléphone compatible MAP dans les réglages Bluetooth de PyramidMessages.");
     }
     final text = body.trim();
     if (text.isEmpty) return;
@@ -378,23 +480,7 @@ class LocalEngine implements Engine {
     final m = _msgs[i];
     _set(id, St.sending);
     if (m.isMms && m.mediaPath != null) {
-      bool okm = false;
-      try {
-        if (Platform.isWindows) {
-          await BluetoothLink.instance.sendMediaFile(
-            address: m.address,
-            path: m.mediaPath!,
-            mime: m.mediaMime ?? 'application/octet-stream',
-            caption: m.body,
-          );
-          okm = true;
-          _set(id, St.sent);
-          await _save();
-          return;
-        }
-        okm = false;
-      } catch (_) {}
-      _set(id, okm ? St.sent : St.failed);
+      _set(id, St.failed);
       await _save();
       return;
     }
@@ -427,12 +513,10 @@ class LocalEngine implements Engine {
   @override
   Future<void> sendMedia(String address, String path, String mime,
       {String caption = '', int? durationMs, int? replyToId, int? at}) async {
-    if (!Platform.isWindows) {
-      throw UnsupportedOnPlatform("Photos et vocaux non disponibles sur cette plateforme.");
+    if (Platform.isWindows) {
+      throw UnsupportedOnPlatform("L’envoi de photos et de MMS n’est pas pris en charge par le profil Bluetooth MAP.");
     }
-    if (Platform.isWindows && !BluetoothLink.instance.isPaired) {
-      throw UnsupportedOnPlatform("Associez d'abord un téléphone dans les réglages Bluetooth de PyramidMessages.");
-    }
+    throw UnsupportedOnPlatform("Photos et vocaux non disponibles sur cette plateforme.");
     final now = DateTime.now().millisecondsSinceEpoch;
     final id = _nextId++;
     _msgs.add(Msg(
@@ -513,7 +597,9 @@ class LocalEngine implements Engine {
   Future<List<ContactHit>> searchContacts(String q) async => [];
 
   @override
-  Future<void> importHistory() async {}
+  Future<void> importHistory() async {
+    if (Platform.isWindows) await _syncMapMessages();
+  }
   @override
   Future<void> setPrefList(String name, List<String> values) async {}
   @override
