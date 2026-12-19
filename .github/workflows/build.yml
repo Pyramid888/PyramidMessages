@@ -55,6 +55,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Install .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
       - name: Install Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -73,6 +77,9 @@ jobs:
         run: flutter pub get
       - name: Build Windows application
         run: flutter build windows --release
+      - name: Build Bluetooth MAP bridge
+        shell: pwsh
+        run: dotnet publish windows/phone_bridge/PyramidMessages.PhoneBridge.csproj --configuration Release --runtime win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -p:PublishSingleFile=false --output build/phone-bridge
       - name: Build Windows installer
         shell: pwsh
         run: ./tools/build_windows_installer.ps1
