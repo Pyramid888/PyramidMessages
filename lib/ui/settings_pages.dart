@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../data/bluetooth_link.dart';
+import '../data/map_phone_bridge.dart';
 import '../data/models.dart';
 import '../data/store.dart';
 import '../keyboard/bulle_keyboard.dart';
@@ -157,9 +158,9 @@ class MessagesSettingsPage extends StatelessWidget {
         if (Platform.isAndroid || Platform.isWindows)
           SGroup([
             SRow(
-              'Liaison avec Windows par Bluetooth',
+              Platform.isWindows ? 'Liaison Bluetooth MAP' : 'Liaison avec Windows par Bluetooth',
               subtitle: Platform.isWindows
-                  ? (BluetoothLink.instance.isPaired ? 'Téléphone associé' : 'Connecter un téléphone')
+                  ? (MapPhoneBridge.instance.isConnected ? 'Téléphone associé : ' + (MapPhoneBridge.instance.deviceName ?? '') : 'Connecter un téléphone')
                   : (state.windowsBluetoothLinkEnabled ? 'Activée' : 'Désactivée'),
               linkSubtitle: true,
               onTap: () => _go(context, BluetoothLinkPage(state: state)),
