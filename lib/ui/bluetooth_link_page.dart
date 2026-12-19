@@ -145,9 +145,11 @@ class _BluetoothLinkPageState extends State<BluetoothLinkPage> {
               style: TextStyle(color: o.text, fontSize: 17, fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
           Text(
-            mapBridge.canSendMessages
-                ? 'Les messages accessibles sur le téléphone sont synchronisés dans PyramidMessages. Les SMS envoyés depuis Windows passent par le service de messagerie Bluetooth du téléphone. PyramidMessages n’a pas besoin d’être l’application SMS par défaut.'
-                : 'Ce téléphone expose ses messages par Bluetooth MAP en lecture et synchronisation. iOS ne permet pas l’envoi de messages depuis un PC avec ce profil.',
+            mapBridge.isAppleDevice
+                ? 'iOS annonce le profil MAP, mais Apple ne permet pas l’envoi de messages depuis un PC. L’accès à l’historique peut aussi être limité selon la version iOS ; la récupération en direct des notifications iPhone n’est pas encore prise en charge.'
+                : mapBridge.canSendMessages
+                    ? 'Les messages exposés par le téléphone sont synchronisés dans PyramidMessages. Les SMS envoyés depuis Windows passent par le service de messagerie Bluetooth du téléphone. PyramidMessages n’a pas besoin d’être l’application SMS par défaut.'
+                    : 'Le téléphone est connecté, mais son service MAP n’autorise pas l’envoi. La synchronisation dépend des dossiers que le téléphone expose.',
             style: TextStyle(color: o.sub, fontSize: 13, height: 1.4),
           ),
           const SizedBox(height: 12),
@@ -161,7 +163,7 @@ class _BluetoothLinkPageState extends State<BluetoothLinkPage> {
         Text('Compatibilité', style: TextStyle(color: o.text, fontSize: 16, fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
         Text(
-          'Le téléphone doit exposer le profil Message Access (MAP). Sur Android, la disponibilité dépend du fabricant et des autorisations Bluetooth accordées à Windows. Sur iPhone, la synchronisation est disponible, mais Apple ne prend pas en charge l’envoi par MAP.',
+          'Le téléphone doit exposer le profil Message Access (MAP). Sur Android, la disponibilité dépend du fabricant et des autorisations Bluetooth accordées à Windows. iOS annonce MAP, mais ne permet pas l’envoi par ce profil et peut limiter l’accès à l’historique des messages.',
           style: TextStyle(color: o.sub, fontSize: 13, height: 1.4),
         ),
       ]),

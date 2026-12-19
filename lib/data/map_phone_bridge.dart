@@ -43,6 +43,7 @@ class MapPhoneBridge extends ChangeNotifier {
   bool _connecting = false;
   bool _connected = false;
   bool _canSendMessages = false;
+  bool _isAppleDevice = false;
   String? _deviceName;
   String? _error;
   List<MapPhoneDevice> _devices = const [];
@@ -52,6 +53,7 @@ class MapPhoneBridge extends ChangeNotifier {
   bool get isConnecting => _connecting;
   bool get isConnected => _connected;
   bool get canSendMessages => _connected && _canSendMessages;
+  bool get isAppleDevice => _isAppleDevice;
   String? get deviceName => _deviceName;
   String? get error => _error;
   List<MapPhoneDevice> get devices => List.unmodifiable(_devices);
@@ -175,6 +177,7 @@ class MapPhoneBridge extends ChangeNotifier {
           ? selected['name']?.toString() ?? device.name
           : device.name;
       _canSendMessages = response['canSendMessages'] == true;
+      _isAppleDevice = selected is Map && selected['isAppleDevice'] == true;
       _connected = response['ok'] == true;
       if (!_connected) {
         throw StateError(response['note']?.toString() ?? 'La connexion MAP a échoué.');
@@ -183,6 +186,7 @@ class MapPhoneBridge extends ChangeNotifier {
       _connected = false;
       _deviceName = null;
       _canSendMessages = false;
+      _isAppleDevice = false;
       _error = error.toString();
       rethrow;
     } finally {
@@ -197,6 +201,7 @@ class MapPhoneBridge extends ChangeNotifier {
     } finally {
       _connected = false;
       _canSendMessages = false;
+      _isAppleDevice = false;
       _deviceName = null;
       notifyListeners();
     }
@@ -313,6 +318,7 @@ class MapPhoneBridge extends ChangeNotifier {
     _port = null;
     _connected = false;
     _canSendMessages = false;
+    _isAppleDevice = false;
     _deviceName = null;
     notifyListeners();
   }

@@ -26,7 +26,7 @@ Téléchargez et lancez **PyramidMessages-Setup.exe** pour installer l’applica
 
 La version Windows utilise Bluetooth MAP/OBEX pour lire et synchroniser les messages des téléphones qui exposent le profil Message Access. Associez d’abord le téléphone dans les paramètres Bluetooth de Windows, autorisez l’accès aux messages sur le téléphone, puis ouvrez **Réglages > Liaison Bluetooth MAP** dans PyramidMessages.
 
-Sur Android, l’envoi de SMS est transmis par le service Bluetooth du téléphone et ne nécessite pas que PyramidMessages soit son application SMS par défaut. La disponibilité dépend du fabricant et des autorisations Bluetooth du téléphone. Sur iPhone, les messages accessibles par MAP peuvent être synchronisés ; iOS ne prend pas en charge l’envoi depuis un PC par ce profil. Les photos, MMS et messages vocaux ne sont pas transférés par cette liaison.
+Sur Android, l’envoi de SMS est transmis par le service Bluetooth du téléphone et ne nécessite pas que PyramidMessages soit son application SMS par défaut. La disponibilité dépend du fabricant et des autorisations Bluetooth du téléphone. Sur iPhone, iOS annonce MAP mais ne permet pas l’envoi depuis un PC par ce profil ; l’accès à l’historique des messages peut également être limité et les notifications iPhone en direct ne sont pas encore prises en charge. Les photos, MMS et messages vocaux ne sont pas transférés par cette liaison.
 
 ## Compatibilité
 

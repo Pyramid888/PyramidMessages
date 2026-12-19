@@ -160,7 +160,7 @@ class MessagesSettingsPage extends StatelessWidget {
               Platform.isWindows ? 'Liaison Bluetooth MAP' : 'Liaison avec Windows par Bluetooth',
               subtitle: Platform.isWindows
                   ? (MapPhoneBridge.instance.isConnected ? 'Téléphone associé : ' + (MapPhoneBridge.instance.deviceName ?? '') : 'Connecter un téléphone')
-                  : (state.windowsBluetoothLinkEnabled ? 'Activée' : 'Désactivée'),
+                  : 'Aucune application compagnon requise',
               linkSubtitle: true,
               onTap: () => _go(context, BluetoothLinkPage(state: state)),
             ),
