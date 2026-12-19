@@ -28,7 +28,7 @@ class MapPhoneBridge extends ChangeNotifier {
 
   static final MapPhoneBridge instance = MapPhoneBridge._();
 
-  static const Duration _requestTimeout = Duration(seconds: 45);
+  static const Duration _requestTimeout = Duration(seconds: 120);
   static const Duration _startupTimeout = Duration(seconds: 20);
 
   final HttpClient _http = HttpClient()
