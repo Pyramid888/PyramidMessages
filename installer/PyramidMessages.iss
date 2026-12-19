@@ -22,7 +22,6 @@ OutputBaseFilename=PyramidMessages-Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
-SetupIconFile=..\windows\runner\resources\app_icon.ico
 CloseApplications=yes
 RestartApplications=no
 

@@ -35,14 +35,14 @@ def patch_resource_file():
     if not RESOURCE_FILE.is_file():
         raise SystemExit(f"Windows resource file was not found: {RESOURCE_FILE}")
     source = RESOURCE_FILE.read_text(encoding="utf-8-sig")
-    icon_resource = 'IDI_APP_ICON ICON "resources\\\\app_icon.ico"'
+    icon_resource = 'IDI_APP_ICON ICON "resources\\app_icon.ico"'
     icon_pattern = re.compile(
-        r'(?m)^\\s*IDI_APP_ICON\\s+ICON\\s+"[^"]+"\\s*$'
+        r'(?m)^\s*IDI_APP_ICON\s+ICON\s+"[^"]+"\s*$'
     )
     if icon_pattern.search(source):
         source = icon_pattern.sub(icon_resource, source, count=1)
     else:
-        source = source.rstrip() + "\\n\\n" + icon_resource + "\\n"
+        source = source.rstrip() + "\n\n" + icon_resource + "\n"
     RESOURCE_FILE.write_text(source, encoding="utf-8")
     if not icon_pattern.search(source):
         raise SystemExit("Unable to configure the Windows executable icon resource.")
