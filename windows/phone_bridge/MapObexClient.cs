@@ -13,6 +13,7 @@ public sealed class MapObexClient : IAsyncDisposable
     private const byte ObexConnect = 0x80;
     private const byte ObexDisconnect = 0x81;
     private const byte ObexPut = 0x02;
+    private const byte ObexGet = 0x03;
     private const byte ObexPutFinal = 0x82;
     private const byte ObexGetFinal = 0x83;
     private const byte ObexSetPath = 0x85;
@@ -256,7 +257,7 @@ public sealed class MapObexClient : IAsyncDisposable
             allHeaders.Insert(0, ConnectionHeader());
         }
 
-        var response = await ExchangeAsync(ObexGetFinal, allHeaders, cancellationToken);
+        var response = await ExchangeAsync(ObexGet, allHeaders, cancellationToken);
         using var content = new MemoryStream();
         while (true)
         {
