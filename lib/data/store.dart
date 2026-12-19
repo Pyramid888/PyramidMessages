@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'bluetooth_link.dart';
+import 'map_phone_bridge.dart';
 import 'engine.dart';
 import 'models.dart';
 
@@ -255,6 +256,8 @@ class AppState extends ChangeNotifier {
     _sub?.cancel();
     _linkSub?.cancel();
     _debounce?.cancel();
+    if (engine is LocalEngine) engine.shutdown();
+    if (Platform.isWindows) unawaited(MapPhoneBridge.instance.shutdown());
     super.dispose();
   }
 }
