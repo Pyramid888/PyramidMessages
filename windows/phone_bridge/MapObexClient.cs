@@ -80,19 +80,31 @@ public sealed class MapObexClient : IAsyncDisposable
         foreach (var folder in folders)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            await NavigateToFolderAsync(folder, cancellationToken);
-            var listing = await GetObjectAsync(
-                [
-                    ObexBytes.Name(string.Empty),
-                    ObexBytes.Type("x-bt/MAP-msg-listing"),
-                    ObexBytes.ApplicationParameters(
+            byte[] listing;
+            try
+            {
+                await NavigateToFolderAsync(folder, cancellationToken);
+                listing = await GetObjectAsync(
                     [
-                        0x01, 0x02, (byte)(perFolderLimit >> 8), (byte)perFolderLimit,
-                        0x02, 0x02, 0x00, 0x00,
-                        0x03, 0x01, 0xFF
-                    ])
-                ],
-                cancellationToken);
+                        ObexBytes.Name(string.Empty),
+                        ObexBytes.Type("x-bt/MAP-msg-listing"),
+                        ObexBytes.ApplicationParameters(
+                        [
+                            0x01, 0x02, (byte)(perFolderLimit >> 8), (byte)perFolderLimit,
+                            0x02, 0x02, 0x00, 0x00,
+                            0x03, 0x01, 0xFF
+                        ])
+                    ],
+                    cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch
+            {
+                continue;
+            }
 
             if (listing.Length == 0)
             {
@@ -102,33 +114,50 @@ public sealed class MapObexClient : IAsyncDisposable
             foreach (var item in ParseListing(listing))
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var body = await GetMessageBodyAsync(item.Handle, cancellationToken);
-                var outgoing = folder is "sent" or "outbox" or "draft";
-                var address = outgoing ? item.RecipientAddress : item.SenderAddress;
-                if (string.IsNullOrWhiteSpace(address))
+                try
                 {
-                    address = outgoing ? item.SenderAddress : item.RecipientAddress;
+                    var body = await GetMessageBodyAsync(item.Handle, cancellationToken);
+                    var outgoing = folder is "sent" or "outbox" or "draft";
+                    var address = outgoing ? item.RecipientAddress : item.SenderAddress;
+                    if (string.IsNullOrWhiteSpace(address))
+                    {
+                        address = outgoing ? item.SenderAddress : item.RecipientAddress;
+                    }
+                    if (string.IsNullOrWhiteSpace(address))
+                    {
+                        continue;
+                    }
+
+                    results.Add(new MapMessageRecord(
+                        item.Handle,
+                        folder,
+                        address.Trim(),
+                        item.Subject,
+                        body,
+                        item.Timestamp,
+                        outgoing,
+                        item.Read,
+                        item.SenderName,
+                        item.MessageType));
                 }
-                if (string.IsNullOrWhiteSpace(address))
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch
                 {
                     continue;
                 }
-
-                results.Add(new MapMessageRecord(
-                    item.Handle,
-                    folder,
-                    address.Trim(),
-                    item.Subject,
-                    body,
-                    item.Timestamp,
-                    outgoing,
-                    item.Read,
-                    item.SenderName,
-                    item.MessageType));
             }
         }
 
-        await NavigateToMessagesRootAsync(cancellationToken);
+        try
+        {
+            await NavigateToMessagesRootAsync(cancellationToken);
+        }
+        catch
+        {
+        }
         return results;
     }
 
@@ -170,14 +199,12 @@ public sealed class MapObexClient : IAsyncDisposable
             var chunk = bMessage.AsSpan(offset, count).ToArray();
             offset += count;
             var final = offset >= bMessage.Length;
-            var headers = new List<byte[]>
-            {
-                ObexBytes.DataHeader(final ? (byte)0x49 : (byte)0x48, chunk)
-            };
+            var headers = new List<byte[]>();
             if (connectionId.HasValue)
             {
                 headers.Add(ConnectionHeader());
             }
+            headers.Add(ObexBytes.DataHeader(final ? (byte)0x49 : (byte)0x48, chunk));
 
             response = await ExchangeAsync(final ? ObexPutFinal : ObexPut, headers, cancellationToken);
             if (!final && response.Code != ResponseContinue)
