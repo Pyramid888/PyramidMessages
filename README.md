@@ -10,7 +10,7 @@ PyramidMessages rassemble vos conversations dans une interface simple et personn
 - Contacts, recherche et notifications.
 - Thèmes clair et sombre, styles One UI et Material You.
 - Clavier intégré avec plusieurs langues.
-- Liaison Bluetooth avec un téléphone Android depuis Windows.
+- Liaison Bluetooth avec un téléphone Android ou un iPhone depuis Windows.
 
 ## Android
 
