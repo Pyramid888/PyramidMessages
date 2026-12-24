@@ -86,7 +86,7 @@ class _BluetoothLinkPageState extends State<BluetoothLinkPage> {
         ),
         const SizedBox(height: 12),
         Text(
-          'PyramidMessages n’a pas besoin d’être l’application SMS par défaut pour la liaison Windows. La disponibilité dépend du fabricant et du support du profil Message Access.',
+          'StrasseMessages n’a pas besoin d’être l’application SMS par défaut pour la liaison Windows. La disponibilité dépend du fabricant et du support du profil Message Access.',
           style: TextStyle(color: o.text, fontSize: 13, height: 1.4),
         ),
       ]),
@@ -94,7 +94,7 @@ class _BluetoothLinkPageState extends State<BluetoothLinkPage> {
         Text('Sur le PC Windows', style: TextStyle(color: o.text, fontSize: 16, fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
         Text(
-          'Ouvrez PyramidMessages, allez dans Réglages > Liaison Bluetooth MAP, recherchez les services de messagerie associés et sélectionnez ce téléphone. Gardez le Bluetooth activé sur les deux appareils.',
+          'Ouvrez StrasseMessages, allez dans Réglages > Liaison Bluetooth MAP, recherchez les services de messagerie associés et sélectionnez ce téléphone. Gardez le Bluetooth activé sur les deux appareils.',
           style: TextStyle(color: o.sub, fontSize: 13, height: 1.4),
         ),
       ]),
@@ -148,7 +148,7 @@ class _BluetoothLinkPageState extends State<BluetoothLinkPage> {
             mapBridge.isAppleDevice
                 ? 'iOS annonce le profil MAP, mais Apple ne permet pas l’envoi de messages depuis un PC. L’accès à l’historique peut aussi être limité selon la version iOS ; la récupération en direct des notifications iPhone n’est pas encore prise en charge.'
                 : mapBridge.canSendMessages
-                    ? 'Les messages exposés par le téléphone sont synchronisés dans PyramidMessages. Les SMS envoyés depuis Windows passent par le service de messagerie Bluetooth du téléphone. PyramidMessages n’a pas besoin d’être l’application SMS par défaut.'
+                    ? 'Les messages exposés par le téléphone sont synchronisés dans StrasseMessages. Les SMS envoyés depuis Windows passent par le service de messagerie Bluetooth du téléphone. StrasseMessages n’a pas besoin d’être l’application SMS par défaut.'
                     : 'Le téléphone est connecté, mais son service MAP n’autorise pas l’envoi. La synchronisation dépend des dossiers que le téléphone expose.',
             style: TextStyle(color: o.sub, fontSize: 13, height: 1.4),
           ),

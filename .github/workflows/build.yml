@@ -1,4 +1,4 @@
-name: Build PyramidMessages
+name: Build StrasseMessages
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pyramidmessages-build-${{ github.ref }}
+  group: strassemessages-build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -45,7 +45,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: PyramidMessages-Android
+          name: StrasseMessages-Android
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
@@ -79,13 +79,13 @@ jobs:
         run: flutter build windows --release
       - name: Build Bluetooth MAP bridge
         shell: pwsh
-        run: dotnet publish windows/phone_bridge/PyramidMessages.PhoneBridge.csproj --configuration Release --runtime win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -p:PublishSingleFile=false --output build/phone-bridge
+        run: dotnet publish windows/phone_bridge/StrasseMessages.PhoneBridge.csproj --configuration Release --runtime win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -p:PublishSingleFile=false --output build/phone-bridge
       - name: Build Windows installer
         shell: pwsh
         run: ./tools/build_windows_installer.ps1
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
-          name: PyramidMessages-Windows-Setup
-          path: build/installer/PyramidMessages-Setup.exe
+          name: StrasseMessages-Windows-Setup
+          path: build/installer/StrasseMessages-Setup.exe
           if-no-files-found: error

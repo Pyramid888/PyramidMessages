@@ -334,7 +334,7 @@ class _ConversationsPageState extends State<ConversationsPage> {
     String? title, body, button;
     if (st.engine.platform == 'android' && !st.isDefault) {
       title = 'Définir comme appli SMS';
-      body = 'Pour recevoir et envoyer vos SMS/MMS, PyramidMessages doit être votre appli de messages par défaut.';
+      body = 'Pour recevoir et envoyer vos SMS/MMS, StrasseMessages doit être votre appli de messages par défaut.';
       button = 'Définir par défaut';
     }
     if (title == null) return const SizedBox.shrink();

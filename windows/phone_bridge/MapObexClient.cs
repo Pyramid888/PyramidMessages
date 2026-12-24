@@ -6,7 +6,7 @@ using Windows.Devices.Bluetooth.Rfcomm;
 using Windows.Networking.Sockets;
 using Windows.Storage.Streams;
 
-namespace PyramidMessages.PhoneBridge;
+namespace StrasseMessages.PhoneBridge;
 
 public sealed class MapObexClient : IAsyncDisposable
 {

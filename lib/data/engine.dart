@@ -457,7 +457,7 @@ class LocalEngine implements Engine {
       throw UnsupportedOnPlatform("L'envoi de SMS cellulaires n'est pas disponible sur cette plateforme.");
     }
     if (Platform.isWindows && !MapPhoneBridge.instance.isConnected) {
-      throw UnsupportedOnPlatform("Connectez d’abord un téléphone compatible MAP dans les réglages Bluetooth de PyramidMessages.");
+      throw UnsupportedOnPlatform("Connectez d’abord un téléphone compatible MAP dans les réglages Bluetooth de StrasseMessages.");
     }
     final text = body.trim();
     if (text.isEmpty) return;

@@ -81,10 +81,10 @@ class MapPhoneBridge extends ChangeNotifier {
           Platform.pathSeparator +
           'phone-bridge' +
           Platform.pathSeparator +
-          'PyramidMessages.PhoneBridge.exe';
+          'StrasseMessages.PhoneBridge.exe';
       if (!await File(bridgePath).exists()) {
         throw StateError(
-          'Le composant Bluetooth MAP est absent. Installez PyramidMessages avec le Setup Windows complet.',
+          'Le composant Bluetooth MAP est absent. Installez StrasseMessages avec le Setup Windows complet.',
         );
       }
 
@@ -102,8 +102,8 @@ class MapPhoneBridge extends ChangeNotifier {
         const [],
         mode: ProcessStartMode.detached,
         environment: {
-          'PYRAMID_MESSAGES_BRIDGE_PORT': port.toString(),
-          'PYRAMID_MESSAGES_BRIDGE_TOKEN': token,
+          'STRASSE_MESSAGES_BRIDGE_PORT': port.toString(),
+          'STRASSE_MESSAGES_BRIDGE_TOKEN': token,
         },
       );
 

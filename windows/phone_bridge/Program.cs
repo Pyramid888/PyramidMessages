@@ -2,10 +2,10 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using PyramidMessages.PhoneBridge;
+using StrasseMessages.PhoneBridge;
 
-var portText = Environment.GetEnvironmentVariable("PYRAMID_MESSAGES_BRIDGE_PORT");
-var token = Environment.GetEnvironmentVariable("PYRAMID_MESSAGES_BRIDGE_TOKEN");
+var portText = Environment.GetEnvironmentVariable("STRASSE_MESSAGES_BRIDGE_PORT");
+var token = Environment.GetEnvironmentVariable("STRASSE_MESSAGES_BRIDGE_TOKEN");
 if (!int.TryParse(portText, out var port) || port is < 1024 or > 65535)
 {
     return;

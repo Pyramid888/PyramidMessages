@@ -1,4 +1,4 @@
-#define MyAppName "PyramidMessages"
+#define MyAppName "StrasseMessages"
 #ifndef AppVersion
   #define AppVersion "1.0.2"
 #endif
@@ -9,16 +9,16 @@ AppName={#MyAppName}
 AppVersion={#AppVersion}
 AppVerName={#MyAppName} {#AppVersion}
 AppPublisher=Pyramid888
-DefaultDirName={localappdata}\Programs\PyramidMessages
-DefaultGroupName=PyramidMessages
+DefaultDirName={localappdata}\Programs\StrasseMessages
+DefaultGroupName=StrasseMessages
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64
 ArchitecturesInstallIn64BitMode=x64
-UninstallDisplayName=PyramidMessages
+UninstallDisplayName=StrasseMessages
 UninstallDisplayIcon={app}\bulle.exe
 OutputDir=..\build\installer
-OutputBaseFilename=PyramidMessages-Setup
+OutputBaseFilename=StrasseMessages-Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -37,8 +37,8 @@ Source: "..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignore
 Source: "..\build\phone-bridge\*"; DestDir: "{app}\phone-bridge"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\PyramidMessages"; Filename: "{app}\bulle.exe"; WorkingDir: "{app}"
-Name: "{autodesktop}\PyramidMessages"; Filename: "{app}\bulle.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{autoprograms}\StrasseMessages"; Filename: "{app}\bulle.exe"; WorkingDir: "{app}"
+Name: "{autodesktop}\StrasseMessages"; Filename: "{app}\bulle.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\bulle.exe"; Description: "Lancer PyramidMessages"; WorkingDir: "{app}"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\bulle.exe"; Description: "Lancer StrasseMessages"; WorkingDir: "{app}"; Flags: postinstall nowait skipifsilent

@@ -145,7 +145,7 @@ class MessagesSettingsPage extends StatelessWidget {
           SRow('Emoji et effets fun',
               subtitle: state.bigEmoji || state.funEffects ? 'Activés' : 'Désactivés', linkSubtitle: true,
               onTap: () => _go(context, FunPage(state: state))),
-          SRow('Clavier PyramidMessages',
+          SRow('Clavier StrasseMessages',
               subtitle: state.useBulleKeyboard ? 'Activé' : 'Désactivé (clavier du système)', linkSubtitle: true,
               onTap: () => _go(context, KeyboardPage(state: state))),
         ]),
@@ -170,13 +170,13 @@ class MessagesSettingsPage extends StatelessWidget {
           SRow('Autorisations', onTap: () => openAppSettings()),
           if (state.engine.platform == 'android')
             SRow('Appli SMS par défaut',
-                subtitle: state.isDefault ? 'PyramidMessages est votre appli de messages.' : 'Touchez pour définir PyramidMessages par défaut.',
+                subtitle: state.isDefault ? 'StrasseMessages est votre appli de messages.' : 'Touchez pour définir StrasseMessages par défaut.',
                 linkSubtitle: !state.isDefault,
                 onTap: state.isDefault ? null : () => state.becomeDefault()),
         ]),
         SGroup([
-          SRow('À propos de PyramidMessages', subtitle: 'Version 1.0.2',
-              onTap: () => showAboutDialog(context: context, applicationName: 'PyramidMessages', applicationVersion: '1.0.2')),
+          SRow('À propos de StrasseMessages', subtitle: 'Version 1.0.2',
+              onTap: () => showAboutDialog(context: context, applicationName: 'StrasseMessages', applicationVersion: '1.0.2')),
         ]),
       ]),
     );
@@ -353,9 +353,9 @@ class KeyboardPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
         animation: state,
-        builder: (c, _) => SPage('Clavier PyramidMessages', [
+        builder: (c, _) => SPage('Clavier StrasseMessages', [
           SGroup([
-            SRow('Utiliser le clavier PyramidMessages',
+            SRow('Utiliser le clavier StrasseMessages',
                 subtitle: "Remplace le clavier du système dans l'application.",
                 toggle: state.useBulleKeyboard, onToggle: (v) => state.setBool('bulleKb', v)),
             SRow('Correction automatique', toggle: state.autoCorrect, onToggle: (v) => state.setBool('autocorrect', v)),

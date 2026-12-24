@@ -126,7 +126,7 @@ class BluetoothLink extends ChangeNotifier {
     await _peripheral.addService(service);
     _phoneDataCharacteristic = characteristic;
     await _peripheral.startAdvertising(Advertisement(
-      name: Platform.isIOS ? null : 'PyramidMessages',
+      name: Platform.isIOS ? null : 'StrasseMessages',
       serviceUUIDs: [_serviceUuid],
     ));
     _phoneAdvertising = true;
@@ -199,7 +199,7 @@ class BluetoothLink extends ChangeNotifier {
     if (characteristic == null) {
       await _central.disconnect(phone.peripheral);
       _peripheralDevice = null;
-      throw StateError('Le service PyramidMessages est introuvable sur ce téléphone.');
+      throw StateError('Le service StrasseMessages est introuvable sur ce téléphone.');
     }
 
     _clientDataCharacteristic = characteristic;

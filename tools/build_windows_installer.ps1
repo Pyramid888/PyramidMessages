@@ -10,7 +10,7 @@ if (-not (Test-Path -LiteralPath $appExe -PathType Leaf)) {
     throw "Windows release executable was not found: $appExe"
 }
 
-$bridgeExe = Join-Path $root 'build\phone-bridge\PyramidMessages.PhoneBridge.exe'
+$bridgeExe = Join-Path $root 'build\phone-bridge\StrasseMessages.PhoneBridge.exe'
 if (-not (Test-Path -LiteralPath $bridgeExe -PathType Leaf)) {
     throw "Bluetooth MAP bridge executable was not published: $bridgeExe"
 }
@@ -30,8 +30,8 @@ if (-not $vswhere) {
     throw 'vswhere.exe was not found. Cannot locate the Visual C++ runtime.'
 }
 
-$vswhereOutput = Join-Path $env:TEMP 'pyramidmessages-vswhere.txt'
-$vswhereError = Join-Path $env:TEMP 'pyramidmessages-vswhere-error.txt'
+$vswhereOutput = Join-Path $env:TEMP 'strassemessages-vswhere.txt'
+$vswhereError = Join-Path $env:TEMP 'strassemessages-vswhere-error.txt'
 $vswhereProcess = Start-Process -FilePath $vswhere -ArgumentList @('-latest', '-products', '*', '-property', 'installationPath') -NoNewWindow -Wait -PassThru -RedirectStandardOutput $vswhereOutput -RedirectStandardError $vswhereError
 
 $vsInstallPath = ''
@@ -136,14 +136,14 @@ if ($appVersion -notmatch '^\d+\.\d+\.\d+$') {
 
 $outputDirectory = Join-Path $root 'build\installer'
 New-Item -ItemType Directory -Path $outputDirectory -Force | Out-Null
-$installerScript = Join-Path $root 'installer\PyramidMessages.iss'
+$installerScript = Join-Path $root 'installer\StrasseMessages.iss'
 
 & $compiler "/DAppVersion=$appVersion" $installerScript
 if ($LASTEXITCODE -ne 0) {
     throw "Inno Setup compilation failed with exit code $LASTEXITCODE."
 }
 
-$setupPath = Join-Path $outputDirectory 'PyramidMessages-Setup.exe'
+$setupPath = Join-Path $outputDirectory 'StrasseMessages-Setup.exe'
 if (-not (Test-Path -LiteralPath $setupPath -PathType Leaf)) {
     throw "The installer was not generated: $setupPath"
 }

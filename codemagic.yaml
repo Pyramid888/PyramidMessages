@@ -1,6 +1,6 @@
 workflows:
   android:
-    name: PyramidMessages Android
+    name: StrasseMessages Android
     instance_type: mac_mini_m2
     max_build_duration: 45
     environment:
@@ -19,7 +19,7 @@ workflows:
       - build/app/outputs/flutter-apk/*.apk
 
   windows:
-    name: PyramidMessages Windows
+    name: StrasseMessages Windows
     instance_type: windows_x2
     max_build_duration: 45
     environment:
@@ -36,4 +36,4 @@ workflows:
           flutter build windows --release
           ./tools/build_windows_installer.ps1
     artifacts:
-      - build\installer\PyramidMessages-Setup.exe
+      - build\installer\StrasseMessages-Setup.exe

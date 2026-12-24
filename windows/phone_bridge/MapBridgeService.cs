@@ -4,7 +4,7 @@ using System.Xml.Linq;
 using Windows.Devices.Bluetooth.Rfcomm;
 using Windows.Devices.Enumeration;
 
-namespace PyramidMessages.PhoneBridge;
+namespace StrasseMessages.PhoneBridge;
 
 public sealed class MapBridgeService : IAsyncDisposable
 {
@@ -93,7 +93,7 @@ public sealed class MapBridgeService : IAsyncDisposable
                     canSendMessages = !phone.IsAppleDevice,
                     note = phone.IsAppleDevice
                         ? "iOS expose les messages via MAP en lecture et notifications. Apple ne prend pas en charge l’envoi MAP depuis un PC."
-                        : "L’envoi est transmis par le service de messagerie du téléphone, sans imposer PyramidMessages comme application SMS par défaut."
+                        : "L’envoi est transmis par le service de messagerie du téléphone, sans imposer StrasseMessages comme application SMS par défaut."
                 };
             }
             catch
