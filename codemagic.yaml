@@ -25,15 +25,17 @@ workflows:
     environment:
       flutter: stable
     scripts:
-      - name: Generate Windows runner
+      - name: Generate Windows runner and configure app icon
         script: |
           if (-not (Test-Path windows)) {
             flutter create --project-name bulle --org fr.lastapps --platforms=windows .
           }
+          python -m pip install --disable-pip-version-check Pillow
+          python tools/patch_windows_icon.py
           flutter pub get
       - name: Build Windows installer
         script: |
           flutter build windows --release
           ./tools/build_windows_installer.ps1
     artifacts:
-      - build\installer\StrasseMessages-Setup.exe
+      - build\\installer\\StrasseMessages-Setup.exe

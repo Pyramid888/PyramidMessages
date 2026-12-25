@@ -5,7 +5,7 @@ import re
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE_ICON = ROOT / "assets" / "app_icon.jpg"
+SOURCE_ICON = ROOT / "assets" / "app_icon.png"
 WINDOWS_RUNNER = ROOT / "windows" / "runner"
 RESOURCE_FILE = WINDOWS_RUNNER / "Runner.rc"
 ICON_FILE = WINDOWS_RUNNER / "resources" / "app_icon.ico"
@@ -36,9 +36,7 @@ def patch_resource_file():
         raise SystemExit(f"Windows resource file was not found: {RESOURCE_FILE}")
     source = RESOURCE_FILE.read_text(encoding="utf-8-sig")
     icon_resource = 'IDI_APP_ICON ICON "resources\\app_icon.ico"'
-    icon_pattern = re.compile(
-        r'(?m)^\s*IDI_APP_ICON\s+ICON\s+"[^"]+"\s*$'
-    )
+    icon_pattern = re.compile(r'(?m)^\s*IDI_APP_ICON\s+ICON\s+"[^"]+"\s*$')
     if icon_pattern.search(source):
         source = icon_pattern.sub(icon_resource, source, count=1)
     else:
