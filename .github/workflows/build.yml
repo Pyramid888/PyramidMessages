@@ -1,4 +1,5 @@
 name: Build StrasseMessages
+# Builds the Android APK and Windows installer with the committed platform icon.
 
 on:
   push:
