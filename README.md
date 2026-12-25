@@ -41,3 +41,5 @@ On iPhone, iOS exposes MAP but does not allow a PC to send messages through this
 ## License
 
 StrasseMessages is distributed under the GNU General Public License, version 3. See [LICENSE](LICENSE) for the full license text.
+Copyright (c) Pyramid888. All rights reserved.
+
