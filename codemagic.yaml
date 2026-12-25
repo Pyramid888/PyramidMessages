@@ -12,6 +12,8 @@ workflows:
           flutter create --project-name messages --org com.pyramid --platforms=android .
           python3 tools/patch_android.py
           flutter pub get
+          python3 -m pip install --disable-pip-version-check Pillow
+          python3 -c "from PIL import Image; p='assets/app_icon.png'; im=Image.open(p).convert('RGBA'); im.save(p, format='PNG', optimize=True)"
           dart run flutter_launcher_icons -f flutter_launcher_icons_android.yaml
       - name: Build release APK
         script: flutter build apk --release
