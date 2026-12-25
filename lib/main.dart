@@ -79,7 +79,7 @@ class _BulleAppState extends State<BulleApp> with WidgetsBindingObserver {
       OneUi.dynDark = dark?.harmonized();
       return MaterialApp(
         navigatorKey: navKey,
-        title: 'StrasseMessages',
+        title: Platform.isAndroid ? 'Messages' : 'StrasseMessages',
         debugShowCheckedModeBanner: false,
         theme: OneUi.theme(false),
         darkTheme: OneUi.theme(true),
