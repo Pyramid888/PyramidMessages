@@ -40,12 +40,32 @@ def patch_resource_file():
         raise SystemExit("Unable to configure the Windows executable icon resource.")
 
 
+def patch_window_title():
+    main_file = WINDOWS_RUNNER / "main.cpp"
+    if not main_file.is_file():
+        raise SystemExit(f"Windows runner entry point was not found: {main_file}")
+
+    source = main_file.read_text(encoding="utf-8-sig")
+    title_pattern = re.compile(r'(window\\.Create\\(L")[^"]+(",\\s*origin,\\s*size\\);)')
+    updated, replacements = title_pattern.subn(r'\\1StrasseMessages\\2', source, count=1)
+    if replacements != 1:
+        if 'window.Create(L"StrasseMessages", origin, size);' in source:
+            return
+        raise SystemExit("Unable to locate the Windows window title in windows/runner/main.cpp.")
+
+    main_file.write_text(updated, encoding="utf-8")
+    if 'window.Create(L"StrasseMessages", origin, size);' not in updated:
+        raise SystemExit("Windows window title validation failed.")
+
+
 def main():
     if not WINDOWS_RUNNER.is_dir():
         raise SystemExit("The Windows runner has not been generated. Run flutter create first.")
     generate_icon()
     patch_resource_file()
+    patch_window_title()
     print(f"Windows application icon configured: {ICON_FILE}")
+    print("Windows application window title set to StrasseMessages.")
 
 
 if __name__ == "__main__":
