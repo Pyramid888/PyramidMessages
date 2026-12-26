@@ -41,19 +41,16 @@ def main():
 
     android = source.convert("RGBA")
     android.putalpha(mask)
-    ANDROID_ICON.parent.mkdir(parents=True, exist_ok=True)
-    android.save(ANDROID_ICON, format="PNG", optimize=True)
 
-    windows = Image.new("RGBA", (SIZE, SIZE))
-    windows.paste(make_gradient(SIZE).convert("RGBA"), (0, 0))
-    windows.alpha_composite(android)
-    windows.convert("RGB").save(WINDOWS_ICON, format="PNG", optimize=True)
+    background = make_gradient(SIZE).convert("RGBA")
+    background.alpha_composite(android)
+    ANDROID_ICON.parent.mkdir(parents=True, exist_ok=True)
+    background.convert("RGB").save(ANDROID_ICON, format="PNG", optimize=True)
+    background.convert("RGB").save(WINDOWS_ICON, format="PNG", optimize=True)
 
     with Image.open(ANDROID_ICON) as check:
-        if check.mode != "RGBA" or check.size != (SIZE, SIZE):
+        if check.mode != "RGB" or check.size != (SIZE, SIZE):
             raise SystemExit("Android icon validation failed.")
-        if check.getpixel((0, 0))[3] != 0:
-            raise SystemExit("Android icon corners must be transparent.")
     with Image.open(WINDOWS_ICON) as check:
         if check.mode != "RGB" or check.size != (SIZE, SIZE):
             raise SystemExit("Windows icon validation failed.")
