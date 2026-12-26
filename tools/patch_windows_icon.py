@@ -46,8 +46,8 @@ def patch_window_title():
         raise SystemExit(f"Windows runner entry point was not found: {main_file}")
 
     source = main_file.read_text(encoding="utf-8-sig")
-    title_pattern = re.compile(r'(window\\.Create\\(L")[^"]+(",\\s*origin,\\s*size\\);)')
-    updated, replacements = title_pattern.subn(r'\\1StrasseMessages\\2', source, count=1)
+    title_pattern = re.compile(r'(window\.Create\(L")[^"]+(",\s*origin,\s*size\);)')
+    updated, replacements = title_pattern.subn(r'\1StrasseMessages\2', source, count=1)
     if replacements != 1:
         if 'window.Create(L"StrasseMessages", origin, size);' in source:
             return
