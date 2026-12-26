@@ -48,11 +48,13 @@ jobs:
         run: dart run flutter_launcher_icons -f flutter_launcher_icons_android.yaml
       - name: Build APK
         run: flutter build apk --release
+      - name: Rename APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/StrasseMessages-Android.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: StrasseMessages-Android
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: build/app/outputs/flutter-apk/StrasseMessages-Android.apk
           if-no-files-found: error
 
   windows:
@@ -102,5 +104,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: StrasseMessages-Windows-Setup
-          path: build/installer/StrasseMessages-Setup.exe
+          path: build/installer/StrasseMessages-Windows-Setup.exe
           if-no-files-found: error

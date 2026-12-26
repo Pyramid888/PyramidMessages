@@ -16,9 +16,11 @@ workflows:
           python3 tools/prepare_app_icon.py
           dart run flutter_launcher_icons -f flutter_launcher_icons_android.yaml
       - name: Build release APK
-        script: flutter build apk --release
+        script: |
+          flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/StrasseMessages-Android.apk
     artifacts:
-      - build/app/outputs/flutter-apk/*.apk
+      - build/app/outputs/flutter-apk/StrasseMessages-Android.apk
 
   windows:
     name: StrasseMessages Windows
@@ -41,4 +43,4 @@ workflows:
           flutter build windows --release
           ./tools/build_windows_installer.ps1
     artifacts:
-      - build\\installer\\StrasseMessages-Setup.exe
+      - build\\installer\\StrasseMessages-Windows-Setup.exe

@@ -143,7 +143,7 @@ if ($LASTEXITCODE -ne 0) {
     throw "Inno Setup compilation failed with exit code $LASTEXITCODE."
 }
 
-$setupPath = Join-Path $outputDirectory 'StrasseMessages-Setup.exe'
+$setupPath = Join-Path $outputDirectory 'StrasseMessages-Windows-Setup.exe'
 if (-not (Test-Path -LiteralPath $setupPath -PathType Leaf)) {
     throw "The installer was not generated: $setupPath"
 }
