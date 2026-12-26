@@ -13,7 +13,7 @@ workflows:
           python3 tools/patch_android.py
           flutter pub get
           python3 -m pip install --disable-pip-version-check Pillow
-          python3 -c "from PIL import Image; p='assets/app_icon.png'; im=Image.open(p).convert('RGBA'); im.save(p, format='PNG', optimize=True)"
+          python3 tools/prepare_app_icon.py
           dart run flutter_launcher_icons -f flutter_launcher_icons_android.yaml
       - name: Build release APK
         script: flutter build apk --release
@@ -33,6 +33,7 @@ workflows:
             flutter create --project-name bulle --org fr.lastapps --platforms=windows .
           }
           python -m pip install --disable-pip-version-check Pillow
+          python tools/prepare_app_icon.py
           python tools/patch_windows_icon.py
           flutter pub get
       - name: Build Windows installer

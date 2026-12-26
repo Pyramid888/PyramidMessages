@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import re
-
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE_ICON = ROOT / "assets" / "app_icon.png"
+SOURCE_ICON = ROOT / "assets" / "app_icon_windows.png"
 WINDOWS_RUNNER = ROOT / "windows" / "runner"
 RESOURCE_FILE = WINDOWS_RUNNER / "Runner.rc"
 ICON_FILE = WINDOWS_RUNNER / "resources" / "app_icon.ico"
@@ -14,16 +13,11 @@ ICON_SIZES = (16, 24, 32, 48, 64, 128, 256)
 
 def generate_icon():
     if not SOURCE_ICON.is_file():
-        raise SystemExit(f"Application icon source was not found: {SOURCE_ICON}")
+        raise SystemExit(f"Windows application icon was not generated: {SOURCE_ICON}")
     ICON_FILE.parent.mkdir(parents=True, exist_ok=True)
     try:
         with Image.open(SOURCE_ICON) as source:
-            image = source.convert("RGBA")
-            if image.width != image.height:
-                side = min(image.width, image.height)
-                left = (image.width - side) // 2
-                top = (image.height - side) // 2
-                image = image.crop((left, top, left + side, top + side))
+            image = source.convert("RGB")
             image.save(ICON_FILE, format="ICO", sizes=[(size, size) for size in ICON_SIZES])
     except Exception as error:
         raise SystemExit(f"Unable to generate the Windows application icon: {error}") from error
