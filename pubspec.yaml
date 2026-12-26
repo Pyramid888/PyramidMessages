@@ -1,4 +1,4 @@
-name: bulle
+name: strasse_messages
 description: StrasseMessages - messagerie SMS/MMS style One UI avec clavier intégré.
 publish_to: "none"
 version: 1.0.3+3
